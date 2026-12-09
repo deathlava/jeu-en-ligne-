@@ -106,18 +106,37 @@
     { id: 'cyan', name: 'Classique cyan', cost: 0, body: '#22d3ee', accent: '#155e75' },
     { id: 'crimson', name: 'Crimson', cost: 90, body: '#fb7185', accent: '#881337' },
     { id: 'emerald', name: 'Émeraude', cost: 160, body: '#4ade80', accent: '#14532d' },
-    { id: 'violet', name: 'Nébuleuse', cost: 240, body: '#c084fc', accent: '#581c87' }
+    { id: 'violet', name: 'Nébuleuse', cost: 240, body: '#c084fc', accent: '#581c87' },
+    { id: 'rose', name: 'Chevalier rose', cost: 200, body: '#f9a8d4', accent: '#9d174d' },
+    { id: 'sunset', name: 'Crépuscule', cost: 220, body: '#fb923c', accent: '#7c2d12' },
+    { id: 'ocean', name: 'Abysse', cost: 250, body: '#38bdf8', accent: '#0c4a6e' },
+    { id: 'forest', name: 'Rôdeur des bois', cost: 210, body: '#84cc16', accent: '#365314' },
+    { id: 'sand', name: 'Nomade du désert', cost: 230, body: '#eab308', accent: '#713f12' },
+    { id: 'shadow', name: 'Ombre', cost: 320, body: '#64748b', accent: '#0f172a' },
+    { id: 'blood', name: 'Berseker', cost: 300, body: '#ef4444', accent: '#450a0a' },
+    { id: 'mint', name: 'Menthe glacée', cost: 260, body: '#5eead4', accent: '#134e4a' },
+    { id: 'royal', name: 'Roi déchu', cost: 350, body: '#a5b4fc', accent: '#312e81' },
+    { id: 'lava', name: 'Forgé dans la lave', cost: 380, body: '#f97316', accent: '#7f1d1d' },
+    { id: 'phoenix', name: 'Phénix', cost: 420, body: '#fca5a5', accent: '#b91c1c' },
+    { id: 'void', name: 'Néant', cost: 450, body: '#818cf8', accent: '#1e1b4b' },
   ];
   const WEAPON_SKINS = [
     { id: 'steel', name: 'Acier poli', cost: 0, color: '#e2e8f0', accent: '#64748b', bullet: '#fde68a' },
-    { id: 'ember', name: 'Bra​​ise', cost: 110, color: '#fb7185', accent: '#9f1239', bullet: '#fb7185' },
+    { id: 'ember', name: 'Braise', cost: 110, color: '#fb7185', accent: '#9f1239', bullet: '#fb7185' },
     { id: 'frost', name: 'Givre', cost: 180, color: '#67e8f9', accent: '#155e75', bullet: '#a5f3fc' },
-    { id: 'gold', name: 'Or royal', cost: 260, color: '#fbbf24', accent: '#92400e', bullet: '#fef08a' }
+    { id: 'gold', name: 'Or royal', cost: 260, color: '#fbbf24', accent: '#92400e', bullet: '#fef08a' },
+    { id: 'obsidian', name: 'Obsidienne', cost: 300, color: '#334155', accent: '#0f172a', bullet: '#a78bfa' },
+    { id: 'toxic', name: 'Venin', cost: 280, color: '#a3e635', accent: '#3f6212', bullet: '#bef264' },
+    { id: 'blood', name: 'Sang ancien', cost: 340, color: '#dc2626', accent: '#450a0a', bullet: '#fca5a5' },
+    { id: 'pearl', name: 'Nacre', cost: 400, color: '#f5d0fe', accent: '#a21caf', bullet: '#fae8ff' },
   ];
   const TRAIL_SKINS = [
     { id: 'classic', name: 'Trace classique', cost: 0, color: '#fde68a' },
     { id: 'plasma', name: 'Plasma', cost: 140, color: '#c084fc' },
-    { id: 'toxic', name: 'Toxique', cost: 210, color: '#4ade80' }
+    { id: 'toxic', name: 'Toxique', cost: 210, color: '#4ade80' },
+    { id: 'soul', name: 'Feu follet', cost: 260, color: '#7dd3fc' },
+    { id: 'ember', name: 'Comète', cost: 300, color: '#fb923c' },
+    { id: 'rose', name: 'Pétales', cost: 340, color: '#f9a8d4' },
   ];
   function getWeaponSkin(id = save.equippedWeaponSkin) { return WEAPON_SKINS.find(x => x.id === id) || WEAPON_SKINS[0]; }
   function getTrailSkin(id = save.equippedTrailSkin) { return TRAIL_SKINS.find(x => x.id === id) || TRAIL_SKINS[0]; }
@@ -596,8 +615,11 @@
         }
       };
       if (e.type === 'shooter') {
+        // Strafe latéral : le tireur reste imprévisible à bonne distance.
+        const strafe = Math.sin(S.t * 2.2 + e.r * 3) * e.speed * 0.55;
         if (d > 260) stepEnemy(Math.cos(a) * e.speed * dt, Math.sin(a) * e.speed * dt);
         else if (d < 180) stepEnemy(-Math.cos(a) * e.speed * 0.7 * dt, -Math.sin(a) * e.speed * 0.7 * dt);
+        stepEnemy(-Math.sin(a) * strafe * dt, Math.cos(a) * strafe * dt);
         e.fireT -= dt;
         if (e.fireT <= 0 && d < 420) {
           S.ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, life: 3 });
@@ -606,6 +628,12 @@
       } else {
         const wob = e.type === 'runner' ? Math.sin(S.t * 8 + e.r) * 0.35 : 0;
         stepEnemy(Math.cos(a + wob) * e.speed * dt, Math.sin(a + wob) * e.speed * dt);
+      }
+      // Séparation : les monstres ne s'empilent pas les uns sur les autres.
+      for (const o of S.enemies) {
+        if (o === e) continue;
+        const dd = Math.hypot(o.x - e.x, o.y - e.y);
+        if (dd > 0 && dd < e.r + o.r) { e.x -= (o.x - e.x) / dd * 40 * dt; e.y -= (o.y - e.y) / dd * 40 * dt; }
       }
       e.x = Math.max(ARENA.x + er, Math.min(ARENA.x + ARENA.w - er, e.x));
       e.y = Math.max(ARENA.y + er, Math.min(ARENA.y + ARENA.h - er, e.y));
@@ -711,12 +739,12 @@
       if (pvpEventUntil > 0) { pvpEventUntil = Math.max(0, pvpEventUntil - dt); if (pvpEventUntil <= 0) endActiveEvent(); }
       netT -= dt;
       if (netT <= 0) {
-        netT = 1 / 15;
+        netT = 1 / 12;
         broadcast({
-          t: 's', w: S.wave, es: S.enemies.map(e => [e.x, e.y, e.r, e.color, e.hp / e.maxHp]),
-          b: S.bullets.map(b => [b.x, b.y]), eb: S.ebullets.map(b => [b.x, b.y]),
-          gm: S.gems.map(g => [g.gi, g.x, g.y, g.v]), ht: S.hearts.map(h => [h.hi, h.x, h.y]),
-          ps: S.players.map(p => [p.id, p.x, p.y, Math.max(0, Number.isFinite(p.hp) ? p.hp : 0), p.s.maxHp, p.dead ? 1 : 0, p.name || 'Joueur'])
+          t: 's', w: S.wave, es: S.enemies.map(e => [Math.round(e.x), Math.round(e.y), e.r, e.color, Math.round(e.hp / e.maxHp * 100) / 100]),
+          b: S.bullets.map(b => [Math.round(b.x), Math.round(b.y)]), eb: S.ebullets.map(b => [Math.round(b.x), Math.round(b.y)]),
+          gm: S.gems.map(g => [g.gi, Math.round(g.x), Math.round(g.y), g.v]), ht: S.hearts.map(h => [h.hi, Math.round(h.x), Math.round(h.y)]),
+          ps: S.players.map(p => [p.id, Math.round(p.x), Math.round(p.y), Math.max(0, Number.isFinite(p.hp) ? Math.round(p.hp) : 0), p.s.maxHp, p.dead ? 1 : 0, p.name || 'Joueur'])
         });
       }
     }
@@ -778,10 +806,10 @@
       }
       netT -= dt;
       if (netT <= 0) {
-        netT = 1 / 15;
-        broadcast({ t: 's', w: 1, es: [], b: S.bullets.map(b => [b.x, b.y, b.owner, b.kind]), eb: [], gm: [], ht: [], map: S.mapId, ev: pvpEventUntil > 0 ? pvpEventName : '', evt: Math.ceil(pvpEventUntil),
-          cr: (S.crates || []).map(c => [c.x, c.y]), zn: S.zone ? [S.zone.x, S.zone.y, S.zone.r] : null,
-          ps: S.players.map(p => [p.id, p.x, p.y, Math.max(0, Number.isFinite(p.hp) ? p.hp : 0), p.s.maxHp, p.dead ? 1 : 0, p.name || 'Joueur', p.invuln || 0, p.skin || 'cyan', p.weaponSkin || 'steel', p.trailSkin || 'classic']) });
+        netT = 1 / 12;
+        broadcast({ t: 's', w: 1, es: [], b: S.bullets.map(b => [Math.round(b.x), Math.round(b.y), b.owner, b.kind]), eb: [], gm: [], ht: [], map: S.mapId, ev: pvpEventUntil > 0 ? pvpEventName : '', evt: Math.ceil(pvpEventUntil),
+          cr: (S.crates || []).map(c => [Math.round(c.x), Math.round(c.y)]), zn: S.zone ? [Math.round(S.zone.x), Math.round(S.zone.y), S.zone.r] : null,
+          ps: S.players.map(p => [p.id, Math.round(p.x), Math.round(p.y), Math.max(0, Number.isFinite(p.hp) ? Math.round(p.hp) : 0), p.s.maxHp, p.dead ? 1 : 0, p.name || 'Joueur', p.invuln ? Math.round(p.invuln * 10) / 10 : 0, p.skin || 'cyan', p.weaponSkin || 'steel', p.trailSkin || 'classic']) });
       }
     }
     fxUpdate(dt);
@@ -1004,24 +1032,25 @@
     ctx.restore();
   }
 
-  function draw(dt) {
-    ctx.save();
-    if (shake.t > 0) ctx.translate((Math.random()-.5) * shake.amp, (Math.random()-.5) * shake.amp);
-
-    ctx.fillStyle = '#17251d'; ctx.fillRect(-20, -20, W + 40, H + 40);
-    // Caméra : le monde (2400×1600) est plus grand que l'écran.
-    updateCam();
-    ctx.translate(-cam.x, -cam.y);
+  // ---- Décor pré-rendu une seule fois par carte (performance) ----
+  const BG_CACHE = {};
+  function getBackground(mapId) {
+    if (BG_CACHE[mapId]) return BG_CACHE[mapId];
+    const bg = document.createElement("canvas");
+    bg.width = ARENA.w + 40; bg.height = ARENA.h + 40;
+    const g = bg.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    g.translate(20, 20);
     // Carte pixel art sélectionnée par l'hôte.
-    const mapStyle = MAPS.find(m => m.id === (S?.mapId || selectedMapId)) || MAPS[0];
+    const mapStyle = MAPS.find(m => m.id === mapId) || MAPS[0];
     // Sol texturé en tuiles pixel art.
     for (let ty = ARENA.y; ty < ARENA.y + ARENA.h; ty += 16) {
       for (let tx = ARENA.x; tx < ARENA.x + ARENA.w; tx += 16) {
         const n = Math.abs(Math.sin(tx * 12.9898 + ty * 78.233) * 43758.5453) % 1;
-        ctx.fillStyle = n > .72 ? mapStyle.grass[0] : n > .38 ? mapStyle.grass[1] : mapStyle.grass[2];
-        ctx.fillRect(tx, ty, 16, 16);
-        if (n > .82) { ctx.fillStyle = mapStyle.accent; ctx.fillRect(tx+4,ty+5,2,5); ctx.fillRect(tx+8,ty+3,2,6); }
-        if (n < .08) { ctx.fillStyle = '#66864a'; ctx.fillRect(tx+6,ty+7,3,2); }
+        g.fillStyle = n > .72 ? mapStyle.grass[0] : n > .38 ? mapStyle.grass[1] : mapStyle.grass[2];
+        g.fillRect(tx, ty, 16, 16);
+        if (n > .82) { g.fillStyle = mapStyle.accent; g.fillRect(tx+4,ty+5,2,5); g.fillRect(tx+8,ty+3,2,6); }
+        if (n < .08) { g.fillStyle = '#66864a'; g.fillRect(tx+6,ty+7,3,2); }
       }
     }
     // Décor pixel art spécifique aux cartes alternatives.
@@ -1029,28 +1058,28 @@
       // Motif de moquette jaune et papier peint de bureaux.
       for (let y=ARENA.y; y<ARENA.y+ARENA.h; y+=8) {
         for (let x=ARENA.x; x<ARENA.x+ARENA.w; x+=8) {
-          ctx.fillStyle = ((x/8+y/8)%2===0) ? '#cbbb72' : '#c4b46a';
-          ctx.fillRect(x,y,7,7);
+          g.fillStyle = ((x/8+y/8)%2===0) ? '#cbbb72' : '#c4b46a';
+          g.fillRect(x,y,7,7);
         }
       }
-      const bw=(x,y,w,h)=>{ctx.fillStyle='#74683b';ctx.fillRect(x+3,y+3,w,h);ctx.fillStyle='#e3d58f';ctx.fillRect(x,y,w,h);ctx.fillStyle='#f2e6a9';ctx.fillRect(x,y,w,3);};
+      const bw=(x,y,w,h)=>{g.fillStyle='#74683b';g.fillRect(x+3,y+3,w,h);g.fillStyle='#e3d58f';g.fillRect(x,y,w,h);g.fillStyle='#f2e6a9';g.fillRect(x,y,w,3);};
       bw(145,105,235,14); bw(145,105,14,112); bw(285,105,14,78);
       bw(500,155,280,14); bw(766,155,14,155); bw(500,155,14,92);
       bw(190,350,14,120); bw(190,456,220,14); bw(396,350,14,120);
       bw(570,370,220,14); bw(570,370,14,90);
       for(const [x,y,w] of [[205,142,58],[548,190,70],[230,386,64],[628,406,72]]) {
-        ctx.fillStyle='#6d7048';ctx.fillRect(x-2,y-2,w+4,8);
-        ctx.fillStyle='#f7f3c9';ctx.fillRect(x,y,w,3);
+        g.fillStyle='#6d7048';g.fillRect(x-2,y-2,w+4,8);
+        g.fillStyle='#f7f3c9';g.fillRect(x,y,w,3);
       }
-      ctx.fillStyle='#665b32';ctx.font='bold 12px monospace';ctx.textAlign='left';
-      ctx.fillText('NIVEAU 0 // SECTEUR B',48,52);
+      g.fillStyle='#665b32';g.font='bold 12px monospace';g.textAlign='left';
+      g.fillText('NIVEAU 0 // SECTEUR B',48,52);
     } else if (mapStyle.id === 'ice') {
-      ctx.strokeStyle='rgba(225,250,255,.25)';ctx.lineWidth=2;
-      for(let x=ARENA.x;x<ARENA.x+ARENA.w;x+=48){ctx.beginPath();ctx.moveTo(x,ARENA.y);ctx.lineTo(x,ARENA.y+ARENA.h);ctx.stroke();}
-      for(let y=ARENA.y;y<ARENA.y+ARENA.h;y+=48){ctx.beginPath();ctx.moveTo(ARENA.x,y);ctx.lineTo(ARENA.x+ARENA.w,y);ctx.stroke();}
+      g.strokeStyle='rgba(225,250,255,.25)';g.lineWidth=2;
+      for(let x=ARENA.x;x<ARENA.x+ARENA.w;x+=48){g.beginPath();g.moveTo(x,ARENA.y);g.lineTo(x,ARENA.y+ARENA.h);g.stroke();}
+      for(let y=ARENA.y;y<ARENA.y+ARENA.h;y+=48){g.beginPath();g.moveTo(ARENA.x,y);g.lineTo(ARENA.x+ARENA.w,y);g.stroke();}
     } else if (mapStyle.id === 'neon') {
-      ctx.globalAlpha=.75;ctx.fillStyle='#e879f9';ctx.fillRect(165,120,5,85);ctx.fillRect(780,350,5,85);
-      ctx.fillStyle='#22d3ee';ctx.fillRect(430,470,100,5);ctx.globalAlpha=1;
+      g.globalAlpha=.75;g.fillStyle='#e879f9';g.fillRect(165,120,5,85);g.fillRect(780,350,5,85);
+      g.fillStyle='#22d3ee';g.fillRect(430,470,100,5);g.globalAlpha=1;
     }
     // Murs intérieurs de la carte (avant : collisions seulement, jamais dessinés).
     {
@@ -1061,65 +1090,105 @@
       };
       const base = mapStyle.wall, light = shade(base, .3), mid = shade(base, -.18), dark = shade(base, -.42), edge = shade(base, -.68);
       const kind = mapStyle.id === 'backrooms' ? 'paper' : mapStyle.id === 'ice' ? 'ice' : mapStyle.id === 'neon' ? 'neon' : 'brick';
-      for (const w of wallsFor(S ? S.mapId : selectedMapId)) {
+      for (const w of wallsFor(mapId)) {
         if (w.x < 0 || w.y < 0 || w.x >= ARENA.w || w.y >= ARENA.h) continue; // l'enceinte est dessinée plus bas
         if (w.w < 1 || w.h < 1) continue;
-        if (w.x + w.w < cam.x - 40 || w.x > cam.x + W + 40 || w.y + w.h < cam.y - 40 || w.y > cam.y + H + 40) continue;
         const fh = Math.min(10, Math.floor(w.h * 0.35)), th = w.h - fh;
         // ombre portée
-        ctx.fillStyle = 'rgba(0,0,0,.30)'; ctx.fillRect(w.x + 7, w.y + 9, w.w, w.h);
+        g.fillStyle = 'rgba(0,0,0,.30)'; g.fillRect(w.x + 7, w.y + 9, w.w, w.h);
         // face avant (épaisseur)
-        ctx.fillStyle = dark; ctx.fillRect(w.x, w.y + th, w.w, fh);
-        ctx.fillStyle = edge; ctx.fillRect(w.x, w.y + w.h - 2, w.w, 2);
+        g.fillStyle = dark; g.fillRect(w.x, w.y + th, w.w, fh);
+        g.fillStyle = edge; g.fillRect(w.x, w.y + w.h - 2, w.w, 2);
         // dessus
-        ctx.save(); ctx.beginPath(); ctx.rect(w.x, w.y, w.w, th); ctx.clip();
-        ctx.fillStyle = base; ctx.fillRect(w.x, w.y, w.w, th);
+        g.save(); g.beginPath(); g.rect(w.x, w.y, w.w, th); g.clip();
+        g.fillStyle = base; g.fillRect(w.x, w.y, w.w, th);
         if (kind === 'brick') {
-          ctx.fillStyle = mid;
+          g.fillStyle = mid;
           for (let yy = w.y, row = 0; yy < w.y + th; yy += 14, row++) {
-            ctx.fillRect(w.x, yy, w.w, 2);
-            for (let xx = w.x + (row % 2 ? 14 : 0); xx < w.x + w.w; xx += 28) ctx.fillRect(xx, yy, 2, 14);
+            g.fillRect(w.x, yy, w.w, 2);
+            for (let xx = w.x + (row % 2 ? 14 : 0); xx < w.x + w.w; xx += 28) g.fillRect(xx, yy, 2, 14);
           }
-          ctx.fillStyle = 'rgba(255,255,255,.07)';
-          for (let yy = w.y + 2, row = 0; yy < w.y + th; yy += 14, row++) for (let xx = w.x + (row % 2 ? 14 : 0) + 2; xx < w.x + w.w; xx += 28) { if (((xx * 7 + yy * 13) & 7) < 3) ctx.fillRect(xx, yy, 24, 10); }
+          g.fillStyle = 'rgba(255,255,255,.07)';
+          for (let yy = w.y + 2, row = 0; yy < w.y + th; yy += 14, row++) for (let xx = w.x + (row % 2 ? 14 : 0) + 2; xx < w.x + w.w; xx += 28) { if (((xx * 7 + yy * 13) & 7) < 3) g.fillRect(xx, yy, 24, 10); }
         } else if (kind === 'paper') {
-          ctx.fillStyle = mid; for (let xx = w.x + 6; xx < w.x + w.w; xx += 12) ctx.fillRect(xx, w.y, 3, th);
-          ctx.fillStyle = shade(base, -.3); ctx.fillRect(w.x, w.y + th - 5, w.w, 5);
+          g.fillStyle = mid; for (let xx = w.x + 6; xx < w.x + w.w; xx += 12) g.fillRect(xx, w.y, 3, th);
+          g.fillStyle = shade(base, -.3); g.fillRect(w.x, w.y + th - 5, w.w, 5);
         } else if (kind === 'ice') {
-          ctx.fillStyle = 'rgba(255,255,255,.35)';
-          for (let xx = w.x - th; xx < w.x + w.w; xx += 34) { ctx.beginPath(); ctx.moveTo(xx, w.y + th); ctx.lineTo(xx + 10, w.y + th); ctx.lineTo(xx + 10 + th, w.y); ctx.lineTo(xx + th, w.y); ctx.fill(); }
+          g.fillStyle = 'rgba(255,255,255,.35)';
+          for (let xx = w.x - th; xx < w.x + w.w; xx += 34) { g.beginPath(); g.moveTo(xx, w.y + th); g.lineTo(xx + 10, w.y + th); g.lineTo(xx + 10 + th, w.y); g.lineTo(xx + th, w.y); g.fill(); }
         } else {
-          ctx.fillStyle = shade(base, -.25); ctx.fillRect(w.x, w.y, w.w, th);
-          ctx.fillStyle = mid; for (let yy = w.y + 8; yy < w.y + th; yy += 16) ctx.fillRect(w.x, yy, w.w, 2);
+          g.fillStyle = shade(base, -.25); g.fillRect(w.x, w.y, w.w, th);
+          g.fillStyle = mid; for (let yy = w.y + 8; yy < w.y + th; yy += 16) g.fillRect(w.x, yy, w.w, 2);
         }
-        ctx.restore();
+        g.restore();
         // reflet et contour
-        ctx.fillStyle = light; ctx.fillRect(w.x, w.y, w.w, 3); ctx.fillRect(w.x, w.y, 3, th);
-        ctx.strokeStyle = edge; ctx.lineWidth = 2; ctx.strokeRect(w.x + 1, w.y + 1, w.w - 2, w.h - 2);
+        g.fillStyle = light; g.fillRect(w.x, w.y, w.w, 3); g.fillRect(w.x, w.y, 3, th);
+        g.strokeStyle = edge; g.lineWidth = 2; g.strokeRect(w.x + 1, w.y + 1, w.w - 2, w.h - 2);
         if (kind === 'neon') {
-          ctx.save(); ctx.shadowColor = mapStyle.accent; ctx.shadowBlur = 14; ctx.strokeStyle = mapStyle.accent; ctx.lineWidth = 2;
-          ctx.strokeRect(w.x + 2, w.y + 2, w.w - 4, th - 4); ctx.restore();
+          g.save(); g.shadowColor = mapStyle.accent; g.shadowBlur = 14; g.strokeStyle = mapStyle.accent; g.lineWidth = 2;
+          g.strokeRect(w.x + 2, w.y + 2, w.w - 4, th - 4); g.restore();
         }
-        if (w.col) { ctx.fillStyle = light; ctx.fillRect(w.x + 6, w.y + 6, w.w - 12, 4); ctx.strokeStyle = edge; ctx.lineWidth = 2; ctx.strokeRect(w.x + 6, w.y + 6, w.w - 12, th - 12); }
+        if (w.col) { g.fillStyle = light; g.fillRect(w.x + 6, w.y + 6, w.w - 12, 4); g.strokeStyle = edge; g.lineWidth = 2; g.strokeRect(w.x + 6, w.y + 6, w.w - 12, th - 12); }
       }
-      ctx.lineWidth = 1;
+      g.lineWidth = 1;
     }
     // Murs de pierre en blocs, avec joints sombres et créneaux discrets.
-    const brick = (x,y,w,h) => { ctx.fillStyle=mapStyle.wall;ctx.fillRect(x,y,w,h);ctx.fillStyle='#718078';ctx.fillRect(x+1,y+1,w-2,2);ctx.fillStyle='#263a34';ctx.fillRect(x,y+h-3,w,3);ctx.fillRect(x+w-2,y,2,h); };
-    ctx.fillStyle='#1b2926'; ctx.fillRect(ARENA.x-10,ARENA.y-18,ARENA.w+20,26);
+    const brick = (x,y,w,h) => { g.fillStyle=mapStyle.wall;g.fillRect(x,y,w,h);g.fillStyle='#718078';g.fillRect(x+1,y+1,w-2,2);g.fillStyle='#263a34';g.fillRect(x,y+h-3,w,3);g.fillRect(x+w-2,y,2,h); };
+    g.fillStyle='#1b2926'; g.fillRect(ARENA.x-10,ARENA.y-18,ARENA.w+20,26);
     for(let x=ARENA.x-10;x<ARENA.x+ARENA.w+10;x+=28){brick(x,ARENA.y-16,26,22);}
     for(let y=ARENA.y;y<ARENA.y+ARENA.h;y+=28){brick(ARENA.x-16,y,22,26);brick(ARENA.x+ARENA.w-6,y,22,26);}
-    ctx.fillStyle='#1b2926';ctx.fillRect(ARENA.x-10,ARENA.y+ARENA.h-4,ARENA.w+20,22);
+    g.fillStyle='#1b2926';g.fillRect(ARENA.x-10,ARENA.y+ARENA.h-4,ARENA.w+20,22);
     for(let x=ARENA.x-10;x<ARENA.x+ARENA.w+10;x+=28){brick(x,ARENA.y+ARENA.h-3,26,20);}
     // Quelques éléments de décor fixes : torches, buissons, arbre et stèle centrale.
-    const shrub=(x,y)=>{ctx.fillStyle=mapStyle.grass[2];ctx.fillRect(x-9,y-4,18,9);ctx.fillStyle=mapStyle.accent;ctx.fillRect(x-7,y-8,8,7);ctx.fillRect(x+1,y-6,7,6);};
+    const shrub=(x,y)=>{g.fillStyle=mapStyle.grass[2];g.fillRect(x-9,y-4,18,9);g.fillStyle=mapStyle.accent;g.fillRect(x-7,y-8,8,7);g.fillRect(x+1,y-6,7,6);};
     shrub(ARENA.x+120,ARENA.y+105); shrub(ARENA.x+ARENA.w-145,ARENA.y+155); shrub(ARENA.x+220,ARENA.y+ARENA.h-90);
     // Arbre pixelisé dans le coin supérieur droit.
-    const tx=ARENA.x+ARENA.w-125, ty=ARENA.y+105; ctx.fillStyle='#513b28';ctx.fillRect(tx-5,ty-4,10,35);ctx.fillStyle='#183a25';ctx.fillRect(tx-20,ty-25,40,26);ctx.fillRect(tx-14,ty-36,28,16);ctx.fillStyle='#315c32';ctx.fillRect(tx-15,ty-22,13,9);ctx.fillRect(tx+3,ty-31,12,10);
+    const tx=ARENA.x+ARENA.w-125, ty=ARENA.y+105; g.fillStyle='#513b28';g.fillRect(tx-5,ty-4,10,35);g.fillStyle='#183a25';g.fillRect(tx-20,ty-25,40,26);g.fillRect(tx-14,ty-36,28,16);g.fillStyle='#315c32';g.fillRect(tx-15,ty-22,13,9);g.fillRect(tx+3,ty-31,12,10);
     // Stèle de pierre au centre, repère visuel de l'arène.
-    const cx=ARENA.x+ARENA.w/2, cy=ARENA.y+ARENA.h/2; ctx.fillStyle=mapStyle.grass[2];ctx.fillRect(cx-26,cy-23,52,48);ctx.fillStyle=mapStyle.wall;ctx.fillRect(cx-18,cy-30,36,39);ctx.fillStyle='#a5a18a';ctx.fillRect(cx-11,cy-35,22,10);ctx.fillStyle='#4b574e';ctx.fillRect(cx-11,cy-20,22,5);ctx.fillRect(cx-6,cy-10,12,17);
+    const cx=ARENA.x+ARENA.w/2, cy=ARENA.y+ARENA.h/2; g.fillStyle=mapStyle.grass[2];g.fillRect(cx-26,cy-23,52,48);g.fillStyle=mapStyle.wall;g.fillRect(cx-18,cy-30,36,39);g.fillStyle='#a5a18a';g.fillRect(cx-11,cy-35,22,10);g.fillStyle='#4b574e';g.fillRect(cx-11,cy-20,22,5);g.fillRect(cx-6,cy-10,12,17);
     // Torches murales.
-    for(const x of [ARENA.x+90, W/2, ARENA.x+ARENA.w-90]){ctx.fillStyle='#e7b65c';ctx.fillRect(x-2,ARENA.y-9,4,8);ctx.fillStyle='#f9d56e';ctx.fillRect(x-3,ARENA.y-15,6,6);}
+    for(const x of [ARENA.x+90, W/2, ARENA.x+ARENA.w-90]){g.fillStyle='#e7b65c';g.fillRect(x-2,ARENA.y-9,4,8);g.fillStyle='#f9d56e';g.fillRect(x-3,ARENA.y-15,6,6);}
+    BG_CACHE[mapId] = bg;
+    return bg;
+  }
+
+  // Sprite d'arme détaillé : lame, hache, marteau, arc ou canon selon l'arme.
+  function drawWeaponSprite(x, y, ang, weapon, ws) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.fillStyle = ws.color; ctx.strokeStyle = ws.accent; ctx.lineWidth = 1.5;
+    if (weapon.kind === 'melee') {
+      const L = weapon.id === 'hammer' || weapon.id === 'axe' ? 18 : 16;
+      ctx.fillStyle = '#7c5a3a'; ctx.fillRect(8, -1.5, L, 3); // manche
+      ctx.fillStyle = ws.color;
+      if (weapon.id === 'axe') { ctx.beginPath(); ctx.moveTo(8 + L - 5, -8); ctx.lineTo(8 + L + 7, -2); ctx.lineTo(8 + L + 7, 2); ctx.lineTo(8 + L - 5, 8); ctx.closePath(); ctx.fill(); ctx.strokeStyle = ws.accent; ctx.stroke(); }
+      else if (weapon.id === 'hammer') { ctx.fillRect(8 + L - 2, -7, 10, 14); ctx.strokeStyle = ws.accent; ctx.strokeRect(8 + L - 2, -7, 10, 14); }
+      else if (weapon.id === 'scythe') { ctx.beginPath(); ctx.arc(8 + L, -2, 9, -2.2, 0.4); ctx.stroke(); ctx.fillStyle = ws.color; ctx.fillRect(8 + L - 1, -6, 3, 9); }
+      else if (weapon.id === 'katana') { ctx.fillRect(8 + L - 2, -1.5, 12, 3); ctx.fillStyle = ws.accent; ctx.fillRect(8 + L - 4, -3, 2, 6); }
+      else { ctx.fillRect(8 + L, -2, 8, 4); ctx.beginPath(); ctx.moveTo(8 + L, -2); ctx.lineTo(8 + L + 4, 0); ctx.lineTo(8 + L, 2); ctx.fill(); }
+    } else {
+      const L = weapon.id === 'sniper' ? 26 : (weapon.id === 'rifle' || weapon.id === 'smg' || weapon.id === 'plasma') ? 20 : 14;
+      ctx.fillRect(8, -2, L, 4); // canon
+      ctx.fillStyle = ws.accent;
+      ctx.fillRect(8 + L * 0.45, 1, 4, 6); // poignée
+      ctx.fillRect(8 + L * 0.3, -5, 5, 3); // viseur
+      if (weapon.mag && weapon.mag >= 20) ctx.fillRect(8 + L * 0.55, 2, 3, 7); // chargeur long
+      if (weapon.id === 'shotgun') { ctx.fillRect(8, -4, L * 0.7, 2); }
+      if (weapon.id === 'xbow') { ctx.beginPath(); ctx.moveTo(8 + L, -8); ctx.lineTo(8 + L, 8); ctx.stroke(); }
+      if (weapon.id === 'plasma') { ctx.fillStyle = ws.color; ctx.beginPath(); ctx.arc(8 + L + 2, 0, 3.5, 0, 7); ctx.fill(); }
+    }
+    ctx.restore();
+  }
+
+  function draw(dt) {
+    ctx.save();
+    if (shake.t > 0) ctx.translate((Math.random()-.5) * shake.amp, (Math.random()-.5) * shake.amp);
+
+    ctx.fillStyle = '#17251d'; ctx.fillRect(-20, -20, W + 40, H + 40);
+    // Caméra : le monde (2400×1600) est plus grand que l'écran.
+    updateCam();
+    ctx.translate(-cam.x, -cam.y);
+    const mapStyle = MAPS.find(m => m.id === (S?.mapId || selectedMapId)) || MAPS[0];
+    ctx.drawImage(getBackground(mapStyle.id), -20, -20);
     if (!S) { ctx.restore(); return; }
 
     for (const gem of S.gems) {
@@ -1164,8 +1233,7 @@
         pixelActor(p.x, p.y, isMe ? skin.body : otherSkin.body, isMe ? skin.accent : otherSkin.accent, 4, 1);
         const ws = getWeaponSkin(isMe ? save.equippedWeaponSkin : (p.weaponSkin || 'steel'));
         const weapon = getWeapon(isMe ? save.equippedWeapon : 'knife');
-        ctx.fillStyle = ws.color; ctx.fillRect(Math.round(p.x + 10), Math.round(p.y + 2), weapon.kind === 'melee' ? 12 : 9, 4);
-        ctx.fillStyle = ws.accent; ctx.fillRect(Math.round(p.x + 17), Math.round(p.y + 2), 3, 4);
+        drawWeaponSprite(p.x, p.y, p.faceAng || 0, weapon, ws);
         if ((p.invuln || 0) > 0) { ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 22 + Math.sin(S.t * 9) * 2, 0, Math.PI * 2); ctx.stroke(); ctx.font = 'bold 10px system-ui'; ctx.fillStyle = '#a5f3fc'; ctx.fillText('PROTÉGÉ ' + Math.ceil(p.invuln) + 's', p.x, p.y + 34); }
         ctx.font = '11px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#e5e7eb';
         ctx.fillText(isMe ? 'Toi' : (p.name || 'Allié'), p.x, p.y - 22);
@@ -1184,9 +1252,7 @@
       const skin = getSkin();
       pixelActor(S.px, S.py, S.dashing > 0 ? '#a5f3fc' : skin.body, skin.accent, 4, Math.cos(ang) >= 0 ? 1 : -1);
       const ws = getWeaponSkin(); const weapon = getWeapon();
-      ctx.save(); ctx.translate(S.px, S.py); ctx.rotate(ang);
-      ctx.fillStyle = ws.color; ctx.fillRect(10, -2, weapon.kind === 'melee' ? 15 : 10, 5);
-      ctx.fillStyle = ws.accent; ctx.fillRect(18, -2, 4, 5); ctx.restore();
+      drawWeaponSprite(S.px, S.py, ang, weapon, ws);
     }
 
     ctx.textAlign = 'center';
@@ -1320,7 +1386,7 @@
     for (const it of shopRotation()) {
       const owned = WEAPONS.some(w => w.id === it.id) ? save.unlockedWeapons.includes(it.id) : SKINS.some(s => s.id === it.id) ? save.unlockedSkins.includes(it.id) : save.unlockedTrailSkins.includes(it.id);
       const d = document.createElement('div'); d.className = 'card'; d.tabIndex = 0; d.setAttribute('role', 'button');
-      d.innerHTML = `<b>${it.name}</b><span>${it.desc}<br><br>${owned ? 'Possédé' : '💰 ' + it.cost + ' or'}</span>`;
+      d.innerHTML = `<b><i class="swatch" style="background:${it.body || it.color || '#e2e8f0'};"></i>${it.name}</b><span>${it.desc}<br><br>${owned ? 'Possédé' : '💰 ' + it.cost + ' or'}</span>`;
       const act = () => { if (owned) return; buyRot(it); };
       d.onclick = act; d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
       list.appendChild(d);
@@ -1341,39 +1407,6 @@
         const p = document.createElement('p'); p.className = 'stats'; p.textContent = line; list.appendChild(p);
       }
     }
-    const heading = document.createElement('h3'); heading.textContent = 'ARMES'; heading.style.width = '100%'; heading.style.color = '#fbbf24'; list.appendChild(heading);
-    for (const it of WEAPONS) {
-      const owned = save.unlockedWeapons.includes(it.id), equipped = save.equippedWeapon === it.id;
-      const d = document.createElement('div'); d.className = 'card'; d.tabIndex = 0; d.setAttribute('role','button');
-      d.innerHTML = `<b>${it.name}</b><span>${it.desc}<br>Dégâts : ${it.damage}<br><br>${equipped ? 'Équipée' : owned ? 'Possédée — équiper' : '💰 ' + it.cost + ' or'}</span>`;
-      const act = () => { if (owned) save.equippedWeapon = it.id; else if (save.gold >= it.cost) { save.gold -= it.cost; save.unlockedWeapons.push(it.id); save.equippedWeapon = it.id; } else return; persist(); sfx.buy(); openShop(); };
-      d.onclick = act; d.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();act();} }); list.appendChild(d);
-    }
-    const skinHeading = document.createElement('h3'); skinHeading.textContent = 'SKINS'; skinHeading.style.width = '100%'; skinHeading.style.color = '#fbbf24'; list.appendChild(skinHeading);
-    for (const it of SKINS) {
-      const owned = save.unlockedSkins.includes(it.id), equipped = save.equippedSkin === it.id;
-      const d = document.createElement('div'); d.className = 'card'; d.tabIndex = 0; d.setAttribute('role','button');
-      d.innerHTML = `<b>${it.name}</b><span>Apparence uniquement • aucun bonus de statistiques<br><br>${equipped ? 'Équipé' : owned ? 'Possédé — équiper' : '💰 ' + it.cost + ' or'}</span>`;
-      const act = () => { if (owned) save.equippedSkin = it.id; else if (save.gold >= it.cost) { save.gold -= it.cost; save.unlockedSkins.push(it.id); save.equippedSkin = it.id; } else return; persist(); sfx.buy(); openShop(); };
-      d.onclick = act; d.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();act();} }); list.appendChild(d);
-    }
-    const addCosmeticSection = (title, items, ownedList, equippedKey, unlockKey, typeLabel) => {
-      const h = document.createElement('h3'); h.textContent = title; h.style.width = '100%'; h.style.color = '#67e8f9'; list.appendChild(h);
-      for (const it of items) {
-        const owned = save[ownedList].includes(it.id), equipped = save[equippedKey] === it.id;
-        const d = document.createElement('div'); d.className = 'card'; d.tabIndex = 0; d.setAttribute('role','button');
-        d.innerHTML = `<b>${it.name}</b><span>${typeLabel} • apparence uniquement<br>${equipped ? 'Équipé' : owned ? 'Possédé — équiper' : '💰 ' + it.cost + ' or'}</span>`;
-        const act = () => {
-          if (owned) save[equippedKey] = it.id;
-          else if (save.gold >= it.cost) { save.gold -= it.cost; save[ownedList].push(it.id); save[equippedKey] = it.id; }
-          else return;
-          persist(); sfx.buy(); openShop();
-        };
-        d.onclick = act; d.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();act();} }); list.appendChild(d);
-      }
-    };
-    addCosmeticSection('APPARENCES DES ARMES', WEAPON_SKINS, 'unlockedWeaponSkins', 'equippedWeaponSkin', 'unlockedWeaponSkins', 'Couleur et finition de l’arme');
-    addCosmeticSection('EFFETS DE TIR', TRAIL_SKINS, 'unlockedTrailSkins', 'equippedTrailSkin', 'unlockedTrailSkins', 'Couleur des projectiles');
     document.getElementById('shop').classList.remove('hidden');
     list.scrollTop = scrollKeep;
   }
@@ -1560,6 +1593,53 @@
     mapSelect.onchange = () => { const picked = Array.from(mapSelect.selectedOptions); if (picked.length) selectedMapId = picked[0].value; drawMapPreview(); };
     drawMapPreview();
   }
+  // ---- Sélecteur de cartes en grille avec aperçu pixel art ----
+  const hostMapPool = new Set();
+  function buildMapPicker(containerId, multi) {
+    const box = document.getElementById(containerId);
+    if (!box) return;
+    box.innerHTML = '';
+    for (const m of MAPS) {
+      const d = document.createElement('div');
+      d.className = 'card map-card'; d.tabIndex = 0; d.setAttribute('role', 'button');
+      const cv = document.createElement('canvas');
+      cv.width = 120; cv.height = 80;
+      const g = cv.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.fillStyle = m.grass ? m.grass[1] : '#234'; g.fillRect(0, 0, cv.width, cv.height);
+      const sx = cv.width / ARENA.w, sy = cv.height / ARENA.h;
+      g.fillStyle = '#dbe4ee';
+      for (const w of wallsFor(m.id)) g.fillRect(w.x * sx, w.y * sy, Math.max(1, w.w * sx), Math.max(1, w.h * sy));
+      g.strokeStyle = 'rgba(125,155,205,.5)'; g.strokeRect(.5, .5, cv.width - 1, cv.height - 1);
+      const label = document.createElement('b');
+      label.textContent = m.name;
+      const desc = document.createElement('span');
+      desc.textContent = MAP_DESC[m.id] || '';
+      d.appendChild(cv); d.appendChild(label); d.appendChild(desc);
+      const refresh = () => {
+        const on = multi ? hostMapPool.has(m.id) : selectedMapId === m.id;
+        d.classList.toggle('map-on', on);
+      };
+      const act = () => {
+        if (multi) {
+          if (hostMapPool.has(m.id)) hostMapPool.delete(m.id); else hostMapPool.add(m.id);
+          if (!hostMapPool.size) hostMapPool.add(m.id);
+          selectedMapId = hostMapPool.values().next().value;
+        } else selectedMapId = m.id;
+        if (mapSelect) for (const opt of mapSelect.options) opt.selected = opt.value === selectedMapId;
+        drawMapPreview();
+        box.querySelectorAll('.map-card').forEach(c => c.classList.remove('map-on'));
+        if (multi) for (const id of hostMapPool) { const i = MAPS.findIndex(x => x.id === id); if (i >= 0) box.children[i].classList.add('map-on'); }
+        else refresh();
+      };
+      d.onclick = act;
+      d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+      refresh();
+      box.appendChild(d);
+    }
+  }
+  buildMapPicker('solo-maps', false);
+  buildMapPicker('host-maps', true);
   function drawMapPreview() {
     const cvp = document.getElementById('map-preview');
     if (!cvp) return;
@@ -1585,7 +1665,7 @@
   document.getElementById('btn-start-mp').onclick = () => {
     if (net.mode !== 'host') return;
     const mapSelect = document.getElementById('host-map');
-    const chosenMaps = mapSelect ? Array.from(mapSelect.selectedOptions).map(o => o.value).filter(id => MAPS.some(m => m.id === id)) : [];
+    const chosenMaps = hostMapPool.size ? Array.from(hostMapPool) : (mapSelect ? Array.from(mapSelect.selectedOptions).map(o => o.value).filter(id => MAPS.some(m => m.id === id)) : []);
     const mapPool = chosenMaps.length ? chosenMaps : [selectedMapId];
     selectedMapId = mapPool[Math.floor(Math.random() * mapPool.length)];
     pvpEventClock = 35; pvpEventUntil = 0; pvpEventName = ''; pvpEventId = ''; pvpEventLast = '';
