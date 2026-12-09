@@ -69,6 +69,22 @@
   #players-list { font-size:11px; color:#94a3b8; text-align:left; margin-top:8px; line-height:1.55; padding-top:7px; border-top:1px solid rgba(148,163,184,.13); }
   @media (max-width: 640px) { h1 { font-size:clamp(28px,8vw,40px); letter-spacing:2px; } .overlay { overflow-y:auto; justify-content:flex-start; padding:24px 14px; } #hud { top:8px; left:8px; width:min(240px, calc(100vw - 16px)); padding:10px 11px; } #net-info { top:8px; right:8px; max-width:42vw; font-size:10px; } .card { width:min(100%, 260px); } button { max-width:100%; } }
   @media (max-height: 520px) { .overlay { justify-content:flex-start; overflow-y:auto; } }
+  /* ---- Boutique, inventaire et sélecteur de cartes ---- */
+  .upg .card { position: relative; overflow: hidden; transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease; }
+  .upg .card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: linear-gradient(#fbbf24, #f472b6); opacity: 0; transition: opacity .12s; }
+  .upg .card:hover { transform: translateY(-2px); border-color: rgba(251,191,36,.55); box-shadow: 0 10px 26px rgba(0,0,0,.45); }
+  .upg .card:hover::before { opacity: 1; }
+  .upg .card b { display: flex; align-items: center; gap: 8px; color: #f8fafc; font-size: 14px; }
+  .upg .card span { color: #94a3b8; font-size: 12px; }
+  .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 2px solid rgba(255,255,255,.35); box-shadow: 0 0 6px rgba(255,255,255,.18); flex: 0 0 auto; }
+  #inv-tabs { margin-bottom: 10px; }
+  #inv-tabs button { border-radius: 12px 12px 0 0; }
+  #inv-tabs button.dim { opacity: .55; }
+  .map-card { display: flex; flex-direction: column; gap: 6px; padding: 10px; cursor: pointer; width: 150px; }
+  .map-card canvas { width: 100%; border-radius: 8px; image-rendering: pixelated; }
+  .map-card.map-on { border-color: #22d3ee; box-shadow: 0 0 0 2px rgba(34,211,238,.45), 0 10px 26px rgba(34,211,238,.15); }
+  .map-card.map-on::after { content: '✓'; position: absolute; top: 6px; right: 8px; color: #22d3ee; font-weight: 900; }
+  #shop h2::after, #inventory h2::after { content: ''; display: block; margin: 8px auto 0; width: 120px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, #fbbf24, transparent); }
 </style>
 </head>
 <body>
@@ -104,6 +120,8 @@
   La souris est facultative : sans elle, le tir vise automatiquement l’ennemi le plus proche. Tab et Entrée permettent de naviguer dans les menus.<br>
   Survis aux vagues, enchaîne les éliminations, monte en niveau et choisis tes améliorations.</p>
   <p class="stats" id="profile-stats"></p>
+  <p style="color:#cbd5e1;font-weight:bold;margin:0;">Choisis ta carte :</p>
+  <div id="solo-maps" class="upg" style="width:100%;"></div>
   <button id="btn-play">JOUER (solo)</button>
   <button class="ghost" id="btn-host">🌍 HÉBERGER UNE PARTIE EN LIGNE</button>
   <div style="display:flex;gap:10px;align-items:center;">
@@ -122,7 +140,8 @@
   <h1 id="room-code" style="font-size:56px;">----</h1>
   <p class="stats" id="lobby-players"></p>
   <label for="host-map" style="color:#cbd5e1;font-weight:bold;">Choisir la carte pour le match :</label>
-  <select id="host-map" multiple size="6" style="background:#1b2334;color:#fff;border:2px solid #64748b;padding:10px;font:inherit;min-width:260px;"></select>
+  <select id="host-map" multiple size="6" style="display:none;background:#1b2334;color:#fff;border:2px solid #64748b;padding:10px;font:inherit;min-width:260px;"></select>
+  <div id="host-maps" class="upg" style="width:100%;"></div>
   <p class="stats">Sélectionne une ou plusieurs cartes (Ctrl-clic pour en choisir plusieurs). Une carte sera tirée au sort à chaque match.</p>
   <canvas id="map-preview" width="240" height="160" style="border:2px solid #64748b;border-radius:10px;image-rendering:pixelated;"></canvas>
   <p class="stats" id="map-desc"></p>
