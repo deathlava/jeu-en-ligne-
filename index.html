@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Arène Warrior</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root { font-family: "Courier New", monospace; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #101827; color: #f8fafc; overflow: hidden; }
+  #game { display: block; width: min(100vw, 160vh); height: auto; max-height: 100vh; margin: 0 auto; background: #111827; cursor: crosshair; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .overlay {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px;
+    background: rgba(8, 13, 24, .94);
+    z-index: 10; text-align: center; padding: 20px;
+  }
+  .hidden { display: none; }
+  h1 {
+    font-size: 42px; font-weight: 900; letter-spacing: 3px;
+    color: #facc15; text-shadow: 3px 3px 0 #7c2d12, 5px 5px 0 #111827;
+  }
+  h2 { color: #fbbf24; letter-spacing: 2px; }
+  p { max-width: 540px; line-height: 1.6; color: #9ca3af; }
+  button {
+    background: #facc15; color: #111827; border: 3px solid #713f12;
+    padding: 12px 28px; font-size: 16px; font-weight: 900; border-radius: 0; cursor: pointer;
+    box-shadow: 4px 4px 0 #713f12; transition: .08s; letter-spacing: 1px; font-family: inherit;
+  }
+  button:hover, button:focus-visible { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 #713f12; outline: 3px solid #67e8f9; outline-offset: 3px; }
+  button.ghost { background: #1b2334; color: #cbd5e1; font-size: 14px; padding: 10px 20px; box-shadow: none; font-weight: 600; }
+  .upg { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; max-width: 900px; }
+  .card {
+    background: #1e293b; border: 3px solid #475569; border-radius: 0;
+    padding: 20px 18px; width: 200px; cursor: pointer; transition: .15s;
+  }
+  .card:hover, .card:focus-visible { border-color: #facc15; transform: translateY(-2px); box-shadow: 4px 4px 0 #713f12; outline: 2px solid #67e8f9; }
+  .card b { display: block; color: #fbbf24; margin-bottom: 6px; font-size: 17px; }
+  .card span { font-size: 13px; color: #94a3b8; line-height: 1.45; display: block; }
+  .stats { font-size: 14px; color: #94a3b8; }
+  .stats b { color: #e2e8f0; }
+  input {
+    background: #1b2334; border: 2px solid #64748b; color: #e5e7eb; padding: 10px;
+    border-radius: 0; font-size: 18px; text-align: center; letter-spacing: 4px; text-transform: uppercase;
+  }
+  #hud { position: fixed; top: 14px; left: 14px; width: min(300px, calc(100vw - 28px)); padding: 14px 15px; border: 1px solid rgba(125,155,205,.28); border-radius: 16px; background: linear-gradient(145deg, rgba(13,22,40,.94), rgba(7,12,25,.86)); box-shadow: 0 12px 36px rgba(0,0,0,.35), inset 0 1px rgba(255,255,255,.05); backdrop-filter: blur(12px); pointer-events: none; text-shadow: 0 1px 3px #000; z-index: 5; line-height: 1.55; }
+  .hud-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; color:#cbd5e1; font-size:11px; font-weight:900; letter-spacing:1.6px; text-transform:uppercase; }
+  .hud-row { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13px; color:#cbd5e1; }
+  .hud-row strong { color:#f8fafc; font-variant-numeric:tabular-nums; }
+  .hud-section { margin-top:9px; }
+  .hud-label { display:flex; justify-content:space-between; gap:8px; color:#94a3b8; font-size:11px; margin-bottom:4px; }
+  #bar-wrap, #xp-wrap, #dash-wrap { width:100%; overflow:hidden; border-radius:999px; background:#1b2334; border:1px solid rgba(148,163,184,.2); }
+  #bar-wrap { height:11px; }
+  #bar { height:100%; width:100%; border-radius:999px; background:linear-gradient(90deg,#dc2626,#fb7185); box-shadow:0 0 12px rgba(248,113,113,.4); transition:width .12s; }
+  #xp-wrap { height:7px; }
+  #xp { height:100%; background:linear-gradient(90deg,#2563eb,#22d3ee); transition:width .12s; }
+  #dash-wrap { height:6px; }
+  #dash { height:100%; background:linear-gradient(90deg,#0891b2,#67e8f9); transition:width .12s; }
+  #perk-txt { color:#a5b4fc; font-size:11px; line-height:1.45; margin-top:9px; overflow-wrap:anywhere; }
+  #hud-hint { color:#64748b; font-size:10px; margin-top:8px; border-top:1px solid rgba(148,163,184,.13); padding-top:7px; }
+  #net-info { position: fixed; top: 14px; right: 14px; max-width:min(280px, calc(100vw - 28px)); padding:10px 13px; border:1px solid rgba(34,211,238,.25); border-radius:12px; background:rgba(8,20,34,.86); font-size:12px; color:#67e8f9; text-shadow:0 1px 4px #000; z-index:5; text-align:right; pointer-events:none; }
+  #players-list { font-size:11px; color:#94a3b8; text-align:left; margin-top:8px; line-height:1.55; padding-top:7px; border-top:1px solid rgba(148,163,184,.13); }
+  @media (max-width: 640px) { h1 { font-size:clamp(28px,8vw,40px); letter-spacing:2px; } .overlay { overflow-y:auto; justify-content:flex-start; padding:24px 14px; } #hud { top:8px; left:8px; width:min(240px, calc(100vw - 16px)); padding:10px 11px; } #net-info { top:8px; right:8px; max-width:42vw; font-size:10px; } .card { width:min(100%, 260px); } button { max-width:100%; } }
+  @media (max-height: 520px) { .overlay { justify-content:flex-start; overflow-y:auto; } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" aria-live="polite">
+  <div class="hud-head"><span>⚔ Arène Warrior</span><span id="hud-mode">COMBAT</span></div>
+  <div class="hud-section">
+    <div class="hud-row"><span>❤️ Santé</span><strong><span id="hp-txt">100</span> / <span id="hp-max">100</span></strong></div>
+    <div id="bar-wrap"><div id="bar"></div></div>
+  </div>
+  <div class="hud-section">
+    <div class="hud-row"><span>⭐ Niveau <strong id="lvl-txt">1</strong></span><strong>XP <span id="xp-txt">0</span>/<span id="xp-next">10</span></strong></div>
+    <div id="xp-wrap"><div id="xp" style="width:0%;"></div></div>
+  </div>
+  <div class="hud-section hud-row"><span>🌊 Vague <strong id="wave-txt">1</strong></span><span>Ennemis <strong id="en-txt">0</strong></span></div>
+  <div class="hud-row"><span>💰 Or</span><strong id="gold-txt">0</strong></div>
+  <div class="hud-section">
+    <div class="hud-label"><span>💨 Dash</span><strong id="dash-txt">PRÊT</strong></div>
+    <div id="dash-wrap"><div id="dash" style="width:100%;"></div></div>
+  </div>
+  <div id="perk-txt"></div>
+  <div id="players-list" class="hidden"></div>
+  <div id="hud-hint">ZQSD : bouger · Flèches : viser · Espace : tirer · Maj : dash · M : son · Échap : pause</div>
+</div>
+
+<div id="net-info"></div>
+
+<div id="menu" class="overlay">
+  <h1>⚔️ ARÈNE WARRIOR</h1>
+  <p>ZQSD / WASD : bouger • Flèches : viser • Espace : tirer • Maj : dash.<br>
+  La souris est facultative : sans elle, le tir vise automatiquement l’ennemi le plus proche. Tab et Entrée permettent de naviguer dans les menus.<br>
+  Survis aux vagues, enchaîne les éliminations, monte en niveau et choisis tes améliorations.</p>
+  <p class="stats" id="profile-stats"></p>
+  <button id="btn-play">JOUER (solo)</button>
+  <button class="ghost" id="btn-host">🌍 HÉBERGER UNE PARTIE EN LIGNE</button>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <button class="ghost" id="btn-join">REJOINDRE</button>
+    <input id="join-code" maxlength="4" placeholder="CODE" style="width:110px;" />
+  </div>
+  <p class="stats" id="net-status"></p>
+  <button class="ghost" id="btn-shop">🛒 Boutique</button>
+  <button class="ghost" id="btn-reset">Réinitialiser ma progression</button>
+</div>
+
+<div id="lobby" class="overlay hidden">
+  <h2>🌍 SALON EN LIGNE</h2>
+  <p>Code du salon à envoyer à tes potes :</p>
+  <h1 id="room-code" style="font-size:56px;">----</h1>
+  <p class="stats" id="lobby-players"></p>
+  <label for="host-map" style="color:#cbd5e1;font-weight:bold;">Choisir la carte pour le match :</label>
+  <select id="host-map" multiple size="6" style="background:#1b2334;color:#fff;border:2px solid #64748b;padding:10px;font:inherit;min-width:260px;"></select>
+  <p class="stats">Sélectionne une ou plusieurs cartes (Ctrl-clic pour en choisir plusieurs). Une carte sera tirée au sort à chaque match.</p>
+  <button id="btn-start-mp">LANCER LA PARTIE</button>
+  <button class="ghost" id="btn-lobby-back">Annuler</button>
+</div>
+
+<div id="levelup" class="overlay hidden">
+  <h2>⬆️ NIVEAU SUPÉRIEUR !</h2>
+  <p>Choisis une amélioration :</p>
+  <div class="upg" id="upg-list"></div>
+</div>
+
+<div id="gameover" class="overlay hidden">
+  <h2 id="go-title">💀 GAME OVER</h2>
+  <p id="go-stats"></p>
+  <button id="btn-retry">REJOUER</button>
+  <button class="ghost" id="btn-menu">Menu</button>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <h2>⏸️ Pause</h2>
+  <p class="stats" id="pause-stats"></p>
+  <button id="btn-resume">Continuer</button>
+</div>
+
+<div id="shop" class="overlay hidden">
+  <h2>🛒 BOUTIQUE</h2>
+  <p>Or : <b id="shop-gold" style="color:#fbbf24;">0</b> — achète des armes et des skins permanents. Le couteau est offert au départ.</p>
+  <div class="upg" id="shop-list"></div>
+  <button class="ghost" id="btn-shop-close">Fermer</button>
+</div>
+
+<div id="admin" class="overlay hidden">
+  <h2>⚙️ PANNEAU ADMIN</h2>
+  <div id="admin-login">
+    <p>Accès restreint. Mot de passe admin :</p>
+    <input id="admin-pass" type="password" style="letter-spacing:0;text-transform:none;" />
+    <button id="btn-admin-login">Valider</button>
+  </div>
+  <div id="admin-panel" class="hidden">
+    <p style="color:#f87171;">⚠️ Mode admin actif — toutes les actions sont journalisées.</p>
+    <div class="upg">
+      <div class="card" data-admin="gold"><b>💰 +1000 or</b><span>Ajoute 1000 pièces</span></div>
+      <div class="card" data-admin="killall"><b>☠️ Tout tuer</b><span>Élimine tous les ennemis</span></div>
+      <div class="card" data-admin="skip"><b>⏭️ Vague suivante</b><span>Termine la vague en cours</span></div>
+      <div class="card" data-admin="inv"><b>🛡️ Invincible</b><span>Active/désactive l'invincibilité</span></div>
+      <div class="card" data-admin="oneshot"><b>🔥 One-shot</b><span>Dégâts ×1000 on/off</span></div>
+      <div class="card" data-admin="maxxp"><b>⬆️ Niveau immédiat</b><span>Remplit la barre d'XP</span></div>
+      <div class="card" data-admin="heal"><b>❤️ Soin complet</b><span>Restaure tous les PV</span></div>
+      <div class="card" data-admin="pass"><b>🔑 Mot de passe</b><span>Changer le mot de passe admin</span></div>
+      <div class="card" data-admin="log"><b>📜 Journal d'abus</b><span>Affiche les actions admin</span></div>
+    </div>
+    <p class="stats" id="admin-log" style="max-height:130px;overflow:auto;"></p>
+    <button class="ghost" id="btn-admin-close">Fermer</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
