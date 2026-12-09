@@ -322,16 +322,18 @@
   }
 
   function newRun() {
+    const st = baseStats();
     return {
       t: 0, wave: 1, kills: 0, xp: 0, xpNext: 8 + save.metaLvl * 2, gold: 0,
       px: W/2, py: H/2, pvx: 0, pvy: 0, fireT: 0, dashT: 0, dashing: 0,
       enemies: [], bullets: [], ebullets: [], gems: [], parts: [], texts: [], hearts: [],
       combo: 0, comboT: 0, bestCombo: 0, gemId: 0, heartId: 0,
       perks: {},
+      hp: st.maxHp,
       ammo: 0, reloadT: 0,
       crates: [], zone: null, evName: '', evUntil: 0,
       adm: { inv: false, oneshot: false },
-      s: baseStats(),
+      s: st,
       mp: net.mode !== 'solo', mapId: selectedMapId,
       players: []
     };
@@ -691,7 +693,7 @@
           t: 's', w: S.wave, es: S.enemies.map(e => [e.x, e.y, e.r, e.color, e.hp / e.maxHp]),
           b: S.bullets.map(b => [b.x, b.y]), eb: S.ebullets.map(b => [b.x, b.y]),
           gm: S.gems.map(g => [g.gi, g.x, g.y, g.v]), ht: S.hearts.map(h => [h.hi, h.x, h.y]),
-          ps: S.players.map(p => [p.id, p.x, p.y, Math.max(0, p.hp), p.s.maxHp, p.dead ? 1 : 0, p.name || 'Joueur'])
+          ps: S.players.map(p => [p.id, p.x, p.y, Math.max(0, Number.isFinite(p.hp) ? p.hp : 0), p.s.maxHp, p.dead ? 1 : 0, p.name || 'Joueur'])
         });
       }
     }
@@ -756,7 +758,7 @@
         netT = 1 / 15;
         broadcast({ t: 's', w: 1, es: [], b: S.bullets.map(b => [b.x, b.y, b.owner, b.kind]), eb: [], gm: [], ht: [], map: S.mapId, ev: pvpEventUntil > 0 ? pvpEventName : '', evt: Math.ceil(pvpEventUntil),
           cr: (S.crates || []).map(c => [c.x, c.y]), zn: S.zone ? [S.zone.x, S.zone.y, S.zone.r] : null,
-          ps: S.players.map(p => [p.id, p.x, p.y, Math.max(0, p.hp), p.s.maxHp, p.dead ? 1 : 0, p.name || 'Joueur', p.invuln || 0, p.skin || 'cyan', p.weaponSkin || 'steel', p.trailSkin || 'classic']) });
+          ps: S.players.map(p => [p.id, p.x, p.y, Math.max(0, Number.isFinite(p.hp) ? p.hp : 0), p.s.maxHp, p.dead ? 1 : 0, p.name || 'Joueur', p.invuln || 0, p.skin || 'cyan', p.weaponSkin || 'steel', p.trailSkin || 'classic']) });
       }
     }
     fxUpdate(dt);
@@ -919,9 +921,10 @@
   function updateHud() {
     const localId = S.localPid || 'me';
     const hp = S.mp ? (S.players.find(p => p.id === localId) || { hp: S.hp, s: S.s }) : S;
-    document.getElementById('hp-txt').textContent = Math.max(0, Math.ceil(S.mp ? (hp.hp ?? S.hp) : S.hp));
+    const shownHp = Number.isFinite(S.mp ? (hp.hp ?? S.hp) : S.hp) ? (S.mp ? (hp.hp ?? S.hp) : S.hp) : 0;
+    document.getElementById('hp-txt').textContent = Math.max(0, Math.ceil(shownHp));
     document.getElementById('hp-max').textContent = S.s.maxHp;
-    document.getElementById('bar').style.width = Math.max(0, ((S.mp ? (hp.hp ?? S.hp) : S.hp) / S.s.maxHp) * 100) + '%';
+    document.getElementById('bar').style.width = Math.max(0, Math.min(100, (shownHp / S.s.maxHp) * 100)) + '%';
     document.getElementById('lvl-txt').textContent = save.metaLvl;
     document.getElementById('xp-txt').textContent = S.xp;
     document.getElementById('xp-next').textContent = S.xpNext;
@@ -940,7 +943,7 @@
     document.getElementById('perk-txt').textContent = perkNames + (S.combo > 1 ? '  •  🔥 COMBO ×' + S.combo : '');
     if (S.mp) {
       const list = (S.players.length ? S.players : [{ id: 'me', dead: 0, hp: S.hp, maxHp: S.s.maxHp }])
-        .map(p => (p.id === localId ? '🟦 Toi' : '🟨 ' + (p.name || 'Allié')) + ' : ' + Math.max(0, Math.ceil(p.hp ?? 0)) + ' PV' + (p.dead ? ' ☠️' : ''))
+        .map(p => (p.id === localId ? '🟦 Toi' : '🟨 ' + (p.name || 'Allié')) + ' : ' + Math.max(0, Math.ceil(Number.isFinite(p.hp) ? p.hp : 0)) + ' PV' + (p.dead ? ' ☠️' : ''))
         .join('<br>');
       const playersEl = document.getElementById('players-list');
       if (playersEl) { playersEl.innerHTML = list; playersEl.classList.remove('hidden'); }
