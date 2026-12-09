@@ -69,6 +69,20 @@
   #players-list { font-size:11px; color:#94a3b8; text-align:left; margin-top:8px; line-height:1.55; padding-top:7px; border-top:1px solid rgba(148,163,184,.13); }
   @media (max-width: 640px) { h1 { font-size:clamp(28px,8vw,40px); letter-spacing:2px; } .overlay { overflow-y:auto; justify-content:flex-start; padding:24px 14px; } #hud { top:8px; left:8px; width:min(240px, calc(100vw - 16px)); padding:10px 11px; } #net-info { top:8px; right:8px; max-width:42vw; font-size:10px; } .card { width:min(100%, 260px); } button { max-width:100%; } }
   @media (max-height: 520px) { .overlay { justify-content:flex-start; overflow-y:auto; } }
+  /* ---- Interface premium ---- */
+  .overlay { background: radial-gradient(1200px 600px at 50% -10%, rgba(56,130,246,.14), transparent 60%), linear-gradient(160deg, rgba(8,13,28,.96), rgba(4,8,18,.98)); }
+  .overlay h2 { background: linear-gradient(90deg, #67e8f9, #a78bfa, #f472b6); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: 2px; }
+  button { position: relative; overflow: hidden; transition: transform .12s ease, box-shadow .12s ease, filter .12s; }
+  button:hover { transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 10px 28px rgba(251,191,36,.25); }
+  button:active { transform: translateY(0) scale(.98); }
+  #btn-play, #btn-host, #btn-start-mp, #btn-retry { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1a1206; box-shadow: 0 6px 20px rgba(251,191,36,.35); }
+  #btn-play::after, #btn-host::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.35) 50%, transparent 60%); transform: translateX(-120%); }
+  #btn-play:hover::after, #btn-host:hover::after { transform: translateX(120%); transition: transform .5s; }
+  #lobby-players-list .card { width: min(100%, 300px); }
+  #lobby-players-list .card b { color: #a3e635; }
+  #lobby-tip { color: #64748b; font-size: 11px; }
+  #room-code { text-shadow: 0 0 24px rgba(34,211,238,.55); }
+  #menu button { letter-spacing: .5px; }
   /* ---- Boutique, inventaire et sélecteur de cartes ---- */
   .upg .card { position: relative; overflow: hidden; transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease; }
   .upg .card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: linear-gradient(#fbbf24, #f472b6); opacity: 0; transition: opacity .12s; }
@@ -139,6 +153,8 @@
   <p>Code du salon à envoyer à tes potes :</p>
   <h1 id="room-code" style="font-size:56px;">----</h1>
   <p class="stats" id="lobby-players"></p>
+  <div id="lobby-players-list" class="upg" style="width:100%;"></div>
+  <p class="stats" id="lobby-tip">Partage le code, choisis les cartes, puis lance quand tu es prêt. Les nouveaux joueurs apparaissent ici en direct.</p>
   <label for="host-map" style="color:#cbd5e1;font-weight:bold;">Choisir la carte pour le match :</label>
   <select id="host-map" multiple size="6" style="display:none;background:#1b2334;color:#fff;border:2px solid #64748b;padding:10px;font:inherit;min-width:260px;"></select>
   <div id="host-maps" class="upg" style="width:100%;"></div>
@@ -203,6 +219,15 @@
       <div class="card" data-admin="heal"><b>❤️ Soin complet</b><span>Restaure tous les PV</span></div>
       <div class="card" data-admin="pass"><b>🔑 Mot de passe</b><span>Changer le mot de passe admin</span></div>
       <div class="card" data-admin="log"><b>📜 Journal d'abus</b><span>Affiche les actions admin</span></div>
+    </div>
+    <p style="color:#cbd5e1;font-weight:bold;">🎁 Donner à un joueur (nom exact ou vide = toi) :</p>
+    <input id="gift-player" placeholder="Nom du joueur" style="max-width:260px;" />
+    <div class="upg">
+      <div class="card" data-admin="giftGold"><b>💰 +1000 or</b><span>Offre 1000 pièces au joueur</span></div>
+      <div class="card" data-admin="giftGems"><b>💎 +10 gemmes</b><span>Offre 10 gemmes au joueur</span></div>
+      <div class="card" data-admin="giftHeal"><b>❤️ Soin complet</b><span>Restaure les PV du joueur</span></div>
+      <div class="card" data-admin="giftWeapon"><b>🗡️ Arme légendaire</b><span>Offre l'arme à plasma</span></div>
+      <div class="card" data-admin="giftAmmo"><b>🔁 Munitions pleines</b><span>Recharge l'arme du joueur</span></div>
     </div>
     <p class="stats" id="admin-log" style="max-height:130px;overflow:auto;"></p>
     <button class="ghost" id="btn-admin-close">Fermer</button>
@@ -341,4 +366,4 @@
 })();
 </script>
 
-<script src="game.js"></script>
+<script src="game.js?v=9"></script>
