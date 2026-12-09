@@ -32,6 +32,20 @@
     { id: 'emerald', name: 'Émeraude', cost: 160, body: '#4ade80', accent: '#14532d' },
     { id: 'violet', name: 'Nébuleuse', cost: 240, body: '#c084fc', accent: '#581c87' }
   ];
+  const WEAPON_SKINS = [
+    { id: 'steel', name: 'Acier poli', cost: 0, color: '#e2e8f0', accent: '#64748b', bullet: '#fde68a' },
+    { id: 'ember', name: 'Bra​​ise', cost: 110, color: '#fb7185', accent: '#9f1239', bullet: '#fb7185' },
+    { id: 'frost', name: 'Givre', cost: 180, color: '#67e8f9', accent: '#155e75', bullet: '#a5f3fc' },
+    { id: 'gold', name: 'Or royal', cost: 260, color: '#fbbf24', accent: '#92400e', bullet: '#fef08a' }
+  ];
+  const TRAIL_SKINS = [
+    { id: 'classic', name: 'Trace classique', cost: 0, color: '#fde68a' },
+    { id: 'plasma', name: 'Plasma', cost: 140, color: '#c084fc' },
+    { id: 'toxic', name: 'Toxique', cost: 210, color: '#4ade80' }
+  ];
+  function getWeaponSkin(id = save.equippedWeaponSkin) { return WEAPON_SKINS.find(x => x.id === id) || WEAPON_SKINS[0]; }
+  function getTrailSkin(id = save.equippedTrailSkin) { return TRAIL_SKINS.find(x => x.id === id) || TRAIL_SKINS[0]; }
+
   const MAPS = [
     { id: 'garden', name: 'Jardin fortifié', grass: ['#315d37','#2b5633','#28502f'], wall: '#52635b', accent: '#47713a' },
     { id: 'dungeon', name: 'Ruines souterraines', grass: ['#55504a','#49443f','#3d3935'], wall: '#77716a', accent: '#88745b' },
@@ -78,7 +92,7 @@
 
   // ---- Progression sauvegardée ----
   const DEFAULT_SAVE = {
-    metaLvl: 1, xp: 0, xpNext: 20, perks: {}, runs: 0, bestWave: 0, totalKills: 0, gold: 0, shop: {}, unlockedWeapons: ['knife'], equippedWeapon: 'knife', unlockedSkins: ['cyan'], equippedSkin: 'cyan', abuseLog: [], adminPass: 'admin123',
+    metaLvl: 1, xp: 0, xpNext: 20, perks: {}, runs: 0, bestWave: 0, totalKills: 0, gold: 0, shop: {}, unlockedWeapons: ['knife'], equippedWeapon: 'knife', unlockedSkins: ['cyan'], equippedSkin: 'cyan', unlockedWeaponSkins: ['steel'], equippedWeaponSkin: 'steel', unlockedTrailSkins: ['classic'], equippedTrailSkin: 'classic', abuseLog: [], adminPass: 'admin123',
     base: { maxHp: 100, dmg: 10, fireCd: 0.35, speed: 220, shots: 1, pierce: 1, regen: 0, magnet: 90 }
   };
   function loadSave() {
@@ -93,6 +107,10 @@
       equippedWeapon: stored.equippedWeapon || 'knife',
       unlockedSkins: Array.isArray(stored.unlockedSkins) ? [...new Set(['cyan', ...stored.unlockedSkins])] : ['cyan'],
       equippedSkin: stored.equippedSkin || 'cyan',
+      unlockedWeaponSkins: Array.isArray(stored.unlockedWeaponSkins) ? [...new Set(['steel', ...stored.unlockedWeaponSkins])] : ['steel'],
+      equippedWeaponSkin: stored.equippedWeaponSkin || 'steel',
+      unlockedTrailSkins: Array.isArray(stored.unlockedTrailSkins) ? [...new Set(['classic', ...stored.unlockedTrailSkins])] : ['classic'],
+      equippedTrailSkin: stored.equippedTrailSkin || 'classic',
       abuseLog: Array.isArray(stored.abuseLog) ? stored.abuseLog : [],
       perks: { ...(stored.perks || {}) }
     };
@@ -100,6 +118,8 @@
   let save = loadSave();
   if (!save.unlockedWeapons.includes(save.equippedWeapon)) save.equippedWeapon = 'knife';
   if (!save.unlockedSkins.includes(save.equippedSkin)) save.equippedSkin = 'cyan';
+  if (!save.unlockedWeaponSkins.includes(save.equippedWeaponSkin)) save.equippedWeaponSkin = 'steel';
+  if (!save.unlockedTrailSkins.includes(save.equippedTrailSkin)) save.equippedTrailSkin = 'classic';
   const persist = () => { try { localStorage.setItem(window.awSaveKey || 'arenaWarrior', JSON.stringify(save)); } catch (err) { console.warn('Impossible de sauvegarder la progression.', err); } };
 
   // ---- Réseau (PeerJS) ----
@@ -153,7 +173,7 @@
       conn.on('open', () => {
         net.mode = 'guest'; net.code = code;
         netInfo('🌐 Connecté au salon <b>' + code + '</b>');
-        send(conn, { t: 'hello', name: 'Joueur', skin: save.equippedSkin });
+        send(conn, { t: 'hello', name: 'Joueur', skin: save.equippedSkin, weaponSkin: save.equippedWeaponSkin, trailSkin: save.equippedTrailSkin });
         netStatus('Connecté ! En attente du lancement…');
       });
       conn.on('data', d => onGuestData(d));
@@ -566,7 +586,7 @@
       if (netT <= 0) {
         netT = 1 / 15;
         broadcast({ t: 's', w: 1, es: [], b: S.bullets.map(b => [b.x, b.y, b.owner, b.kind]), eb: [], gm: [], ht: [], map: S.mapId, ev: pvpEventUntil > 0 ? pvpEventName : '', evt: Math.ceil(pvpEventUntil),
-          ps: S.players.map(p => [p.id, p.x, p.y, Math.max(0, p.hp), p.s.maxHp, p.dead ? 1 : 0, p.name || 'Joueur', p.invuln || 0, p.skin || 'cyan']) });
+          ps: S.players.map(p => [p.id, p.x, p.y, Math.max(0, p.hp), p.s.maxHp, p.dead ? 1 : 0, p.name || 'Joueur', p.invuln || 0, p.skin || 'cyan', p.weaponSkin || 'steel', p.trailSkin || 'classic']) });
       }
     }
     fxUpdate(dt);
@@ -641,7 +661,7 @@
       S.ebullets = d.eb.map(b => ({ x: b[0], y: b[1] }));
       S.gems = d.gm.map(g => ({ gi: g[0], x: g[1], y: g[2], v: g[3] }));
       S.hearts = d.ht.map(h => ({ hi: h[0], x: h[1], y: h[2], t: 10 }));
-      S.players = d.ps.map(p => ({ id: p[0], x: p[1], y: p[2], hp: p[3], maxHp: p[4], dead: !!p[5], name: p[6] || 'Joueur', invuln: p[7] || 0, skin: p[8] || 'cyan' }));
+      S.players = d.ps.map(p => ({ id: p[0], x: p[1], y: p[2], hp: p[3], maxHp: p[4], dead: !!p[5], name: p[6] || 'Joueur', invuln: p[7] || 0, skin: p[8] || 'cyan', weaponSkin: p[9] || 'steel', trailSkin: p[10] || 'classic' }));
       const me = S.players.find(p => p.id === (S.localPid || 'me'));
       if (me && me.dead) { state = 'over'; document.getElementById('gameover').classList.remove('hidden'); }
     }
@@ -669,19 +689,19 @@
   function onHostData(conn, d) {
     if (!S) {
       if (d.t === 'hello') {
-        conn._name = d.name; conn._skin = SKINS.some(x => x.id === d.skin) ? d.skin : 'cyan';
+        conn._name = d.name; conn._skin = SKINS.some(x => x.id === d.skin) ? d.skin : 'cyan'; conn._weaponSkin = WEAPON_SKINS.some(x => x.id === d.weaponSkin) ? d.weaponSkin : 'steel'; conn._trailSkin = TRAIL_SKINS.some(x => x.id === d.trailSkin) ? d.trailSkin : 'classic';
         const lobbyList = document.getElementById('lobby-players');
         if (lobbyList) lobbyList.textContent = 'Joueurs : Toi (hôte) + ' + net.conns.filter(c => c.open && c._name).length;
       }
       return;
     }
     if (d.t === 'hello') {
-      conn._name = d.name; conn._skin = SKINS.some(x => x.id === d.skin) ? d.skin : 'cyan';
+      conn._name = d.name; conn._skin = SKINS.some(x => x.id === d.skin) ? d.skin : 'cyan'; conn._weaponSkin = WEAPON_SKINS.some(x => x.id === d.weaponSkin) ? d.weaponSkin : 'steel'; conn._trailSkin = TRAIL_SKINS.some(x => x.id === d.trailSkin) ? d.trailSkin : 'classic';
       const id = 'p' + (S.players.length + 1) + '_' + Math.floor(Math.random() * 99);
       conn._pid = id;
       const st = JSON.parse(JSON.stringify(S.s));
       const spawnA = Math.random() * Math.PI * 2, spawnR = 95 + Math.random() * 45;
-      S.players.push({ id, cid: conn, name: d.name, x: W/2 + Math.cos(spawnA)*spawnR, y: H/2 + Math.sin(spawnA)*spawnR, hp: st.maxHp, s: st, dead: false, invuln: 10, skin: conn._skin || 'cyan' });
+      S.players.push({ id, cid: conn, name: d.name, x: W/2 + Math.cos(spawnA)*spawnR, y: H/2 + Math.sin(spawnA)*spawnR, hp: st.maxHp, s: st, dead: false, invuln: 10, skin: conn._skin || 'cyan', weaponSkin: conn._weaponSkin || 'steel', trailSkin: conn._trailSkin || 'classic' });
       send(conn, { t: 'start', wave: S.wave, map: S.mapId });
       const joined = S.players.find(q => q.id === id);
       send(conn, { t: 'welcome', id, x: joined.x, y: joined.y });
@@ -844,7 +864,8 @@
     ctx.globalAlpha = 1;
     ctx.shadowColor = '#f472b6'; ctx.shadowBlur = 10; ctx.fillStyle = '#f472b6';
     for (const b of S.ebullets) { ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, 7); ctx.fill(); }
-    ctx.shadowColor = '#fbbf24'; ctx.fillStyle = '#fde68a';
+    const trail = getTrailSkin();
+    ctx.shadowColor = trail.color; ctx.fillStyle = trail.color;
     for (const b of S.bullets) { ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, 7); ctx.fill(); }
     ctx.shadowBlur = 0;
 
@@ -868,6 +889,10 @@
         const skin = isMe ? getSkin() : SKINS[0];
         const otherSkin = getSkin(p.skin || 'cyan');
         pixelActor(p.x, p.y, isMe ? skin.body : otherSkin.body, isMe ? skin.accent : otherSkin.accent, 4, 1);
+        const ws = getWeaponSkin(isMe ? save.equippedWeaponSkin : (p.weaponSkin || 'steel'));
+        const weapon = getWeapon(isMe ? save.equippedWeapon : 'knife');
+        ctx.fillStyle = ws.color; ctx.fillRect(Math.round(p.x + 10), Math.round(p.y + 2), weapon.kind === 'melee' ? 12 : 9, 4);
+        ctx.fillStyle = ws.accent; ctx.fillRect(Math.round(p.x + 17), Math.round(p.y + 2), 3, 4);
         if ((p.invuln || 0) > 0) { ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 22 + Math.sin(S.t * 9) * 2, 0, Math.PI * 2); ctx.stroke(); ctx.font = 'bold 10px system-ui'; ctx.fillStyle = '#a5f3fc'; ctx.fillText('PROTÉGÉ ' + Math.ceil(p.invuln) + 's', p.x, p.y + 34); }
         ctx.font = '11px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#e5e7eb';
         ctx.fillText(isMe ? 'Toi' : (p.name || 'Allié'), p.x, p.y - 22);
@@ -885,7 +910,10 @@
       else ang = 0;
       const skin = getSkin();
       pixelActor(S.px, S.py, S.dashing > 0 ? '#a5f3fc' : skin.body, skin.accent, 4, Math.cos(ang) >= 0 ? 1 : -1);
-      ctx.fillStyle = '#fef08a'; ctx.fillRect(Math.round((S.px + Math.cos(ang)*22)/4)*4 - 2, Math.round((S.py + Math.sin(ang)*22)/4)*4 - 2, 5, 5);
+      const ws = getWeaponSkin(); const weapon = getWeapon();
+      ctx.save(); ctx.translate(S.px, S.py); ctx.rotate(ang);
+      ctx.fillStyle = ws.color; ctx.fillRect(10, -2, weapon.kind === 'melee' ? 15 : 10, 5);
+      ctx.fillStyle = ws.accent; ctx.fillRect(18, -2, 4, 5); ctx.restore();
     }
 
     ctx.textAlign = 'center';
@@ -928,6 +956,23 @@
       const act = () => { if (owned) save.equippedSkin = it.id; else if (save.gold >= it.cost) { save.gold -= it.cost; save.unlockedSkins.push(it.id); save.equippedSkin = it.id; } else return; persist(); sfx.buy(); openShop(); };
       d.onclick = act; d.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();act();} }); list.appendChild(d);
     }
+    const addCosmeticSection = (title, items, ownedList, equippedKey, unlockKey, typeLabel) => {
+      const h = document.createElement('h3'); h.textContent = title; h.style.width = '100%'; h.style.color = '#67e8f9'; list.appendChild(h);
+      for (const it of items) {
+        const owned = save[ownedList].includes(it.id), equipped = save[equippedKey] === it.id;
+        const d = document.createElement('div'); d.className = 'card'; d.tabIndex = 0; d.setAttribute('role','button');
+        d.innerHTML = `<b>${it.name}</b><span>${typeLabel} • apparence uniquement<br>${equipped ? 'Équipé' : owned ? 'Possédé — équiper' : '💰 ' + it.cost + ' or'}</span>`;
+        const act = () => {
+          if (owned) save[equippedKey] = it.id;
+          else if (save.gold >= it.cost) { save.gold -= it.cost; save[ownedList].push(it.id); save[equippedKey] = it.id; }
+          else return;
+          persist(); sfx.buy(); openShop();
+        };
+        d.onclick = act; d.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();act();} }); list.appendChild(d);
+      }
+    };
+    addCosmeticSection('APPARENCES DES ARMES', WEAPON_SKINS, 'unlockedWeaponSkins', 'equippedWeaponSkin', 'unlockedWeaponSkins', 'Couleur et finition de l’arme');
+    addCosmeticSection('EFFETS DE TIR', TRAIL_SKINS, 'unlockedTrailSkins', 'equippedTrailSkin', 'unlockedTrailSkins', 'Couleur des projectiles');
     document.getElementById('shop').classList.remove('hidden');
   }
 
@@ -1000,7 +1045,7 @@
     selectedMapId = mapPool[Math.floor(Math.random() * mapPool.length)];
     pvpEventClock = 35; pvpEventUntil = 0; pvpEventName = '';
     S = newRun(); S.mapId = selectedMapId;
-    S.players = [{ id: 'me', name: 'Hôte', x: W/2, y: H/2, hp: S.s.maxHp, s: JSON.parse(JSON.stringify(S.s)), dead: false, invuln: 10, skin: save.equippedSkin }];
+    S.players = [{ id: 'me', name: 'Hôte', x: W/2, y: H/2, hp: S.s.maxHp, s: JSON.parse(JSON.stringify(S.s)), dead: false, invuln: 10, skin: save.equippedSkin, weaponSkin: save.equippedWeaponSkin, trailSkin: save.equippedTrailSkin }];
     S.px = W/2; S.py = H/2;
     for (const conn of net.conns) {
       if (!conn.open) continue;
@@ -1008,7 +1053,7 @@
       conn._pid = id;
       const st = JSON.parse(JSON.stringify(S.s));
       const spawnA = Math.random() * Math.PI * 2, spawnR = 95 + Math.random() * 45;
-      const player = { id, cid: conn, name: conn._name || 'Joueur', x: W/2 + Math.cos(spawnA)*spawnR, y: H/2 + Math.sin(spawnA)*spawnR, hp: st.maxHp, s: st, dead: false, invuln: 10, skin: conn._skin || 'cyan' };
+      const player = { id, cid: conn, name: conn._name || 'Joueur', x: W/2 + Math.cos(spawnA)*spawnR, y: H/2 + Math.sin(spawnA)*spawnR, hp: st.maxHp, s: st, dead: false, invuln: 10, skin: conn._skin || 'cyan', weaponSkin: conn._weaponSkin || 'steel', trailSkin: conn._trailSkin || 'classic' };
       S.players.push(player);
       send(conn, { t: 'start', wave: 1, map: S.mapId });
       send(conn, { t: 'welcome', id, x: player.x, y: player.y });
@@ -1027,6 +1072,14 @@
   document.getElementById('btn-shop').onclick = openShop;
   document.getElementById('btn-shop-close').onclick = () => { document.getElementById('shop').classList.add('hidden'); refreshMenu(); };
   document.getElementById('btn-resume').onclick = () => { paused = false; document.getElementById('pause').classList.add('hidden'); };
+  document.getElementById('btn-pause-menu').onclick = () => {
+    // Quitte proprement la session en ligne avant de revenir au menu principal.
+    if (net.peer) { try { net.peer.destroy(); } catch (e) {} }
+    net = { mode: 'solo', peer: null, conns: [], myId: 'me', code: null, hostConn: null };
+    netInfo('');
+    paused = false;
+    backToMenu();
+  };
   document.getElementById('btn-admin-close').onclick = () => document.getElementById('admin').classList.add('hidden');
   document.getElementById('btn-admin-login').onclick = () => {
     if (document.getElementById('admin-pass').value === save.adminPass) {
@@ -1047,7 +1100,7 @@
   function startRun() {
     document.getElementById('menu').classList.add('hidden');
     S = newRun();
-    if (S.mp && net.mode === 'host') { S.players = [{ id: 'me', name: 'Hôte', x: W/2, y: H/2, hp: S.s.maxHp, s: JSON.parse(JSON.stringify(S.s)), dead: false, invuln: 10, skin: save.equippedSkin }]; }
+    if (S.mp && net.mode === 'host') { S.players = [{ id: 'me', name: 'Hôte', x: W/2, y: H/2, hp: S.s.maxHp, s: JSON.parse(JSON.stringify(S.s)), dead: false, invuln: 10, skin: save.equippedSkin, weaponSkin: save.equippedWeaponSkin, trailSkin: save.equippedTrailSkin }]; }
     else if (!S.mp) spawnWave(); state = 'play'; paused = false; updateHud();
   }
 
