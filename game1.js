@@ -1,3 +1,4 @@
+(() => {
   const cv = document.getElementById('game');
   const ctx = cv.getContext('2d');
   cv.width = 960; cv.height = 600;
@@ -64,8 +65,20 @@
     metaLvl: 1, xp: 0, xpNext: 20, perks: {}, runs: 0, bestWave: 0, totalKills: 0, gold: 0, shop: {}, abuseLog: [], adminPass: 'admin123',
     base: { maxHp: 100, dmg: 10, fireCd: 0.35, speed: 220, shots: 1, pierce: 1, regen: 0, magnet: 90 }
   };
-  let save = Object.assign(JSON.parse(JSON.stringify(DEFAULT_SAVE)), JSON.parse(localStorage.getItem('arenaWarrior') || 'null') || {});
-  const persist = () => localStorage.setItem('arenaWarrior', JSON.stringify(save));
+  function loadSave() {
+    let stored = {};
+    try { stored = JSON.parse(localStorage.getItem('arenaWarrior') || '{}') || {}; }
+    catch (err) { console.warn('Sauvegarde illisible : retour aux valeurs par défaut.', err); }
+    return {
+      ...JSON.parse(JSON.stringify(DEFAULT_SAVE)), ...stored,
+      base: { ...DEFAULT_SAVE.base, ...(stored.base || {}) },
+      shop: { ...(stored.shop || {}) },
+      abuseLog: Array.isArray(stored.abuseLog) ? stored.abuseLog : [],
+      perks: { ...(stored.perks || {}) }
+    };
+  }
+  let save = loadSave();
+  const persist = () => { try { localStorage.setItem('arenaWarrior', JSON.stringify(save)); } catch (err) { console.warn('Impossible de sauvegarder la progression.', err); } };
 
   // ---- Réseau (PeerJS) ----
   const PREFIX = 'arene-warrior-v1-';

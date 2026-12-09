@@ -140,3 +140,4 @@
 
   refreshMenu();
   requestAnimationFrame(loop);
+})();

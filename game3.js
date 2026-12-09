@@ -10,7 +10,7 @@
           t: 's', w: S.wave, es: S.enemies.map(e => [e.x, e.y, e.r, e.color, e.hp / e.maxHp]),
           b: S.bullets.map(b => [b.x, b.y]), eb: S.ebullets.map(b => [b.x, b.y]),
           gm: S.gems.map(g => [g.gi, g.x, g.y, g.v]), ht: S.hearts.map(h => [h.hi, h.x, h.y]),
-          ps: S.players.map(p => [p.id, p.x, p.y, Math.max(0, p.hp), p.s.maxHp, p.dead ? 1 : 0])
+          ps: S.players.map(p => [p.id, p.x, p.y, Math.max(0, p.hp), p.s.maxHp, p.dead ? 1 : 0, p.name || 'Joueur'])
         });
       }
     }
@@ -65,7 +65,6 @@
   }
 
   function onGuestData(d) {
-    if (!S) return;
     if (d.t === 'start') {
       S = newRun();
       S.wave = d.wave;
@@ -73,15 +72,17 @@
       state = 'play'; paused = false;
       updateHud();
     }
+    else if (!S) return;
+    else if (d.t === 'welcome') { S.localPid = d.id; }
     else if (d.t === 's') {
-      S.wave = d.wave;
+      S.wave = Number.isFinite(d.w) ? d.w : (Number.isFinite(d.wave) ? d.wave : S.wave);
       S.enemies = d.es.map(e => ({ x: e[0], y: e[1], r: e[2], color: e[3], hpr: e[4] }));
       S.bullets = d.b.map(b => ({ x: b[0], y: b[1] }));
       S.ebullets = d.eb.map(b => ({ x: b[0], y: b[1] }));
       S.gems = d.gm.map(g => ({ gi: g[0], x: g[1], y: g[2], v: g[3] }));
       S.hearts = d.ht.map(h => ({ hi: h[0], x: h[1], y: h[2], t: 10 }));
-      S.players = d.ps.map(p => ({ id: p[0], x: p[1], y: p[2], hp: p[3], maxHp: p[4], dead: !!p[5] }));
-      const me = S.players.find(p => p.id === 'me');
+      S.players = d.ps.map(p => ({ id: p[0], x: p[1], y: p[2], hp: p[3], maxHp: p[4], dead: !!p[5], name: p[6] || 'Allié' }));
+      const me = S.players.find(p => p.id === (S.localPid || 'me'));
       if (me && me.dead) { state = 'over'; document.getElementById('gameover').classList.remove('hidden'); }
     }
     else if (d.t === 'gem') S.gems.push({ gi: d.gi, x: d.x, y: d.y, v: d.v });
@@ -139,10 +140,11 @@
 
   // ---- Rendu ----
   function updateHud() {
-    const hp = S.mp ? (S.players.find(p => p.id === 'me') || { hp: S.hp, s: S.s }) : S;
-    document.getElementById('hp-txt').textContent = Math.ceil(S.mp ? hp.hp : S.hp);
+    const localId = S.localPid || 'me';
+    const hp = S.mp ? (S.players.find(p => p.id === localId) || { hp: S.hp, s: S.s }) : S;
+    document.getElementById('hp-txt').textContent = Math.max(0, Math.ceil(S.mp ? (hp.hp ?? S.hp) : S.hp));
     document.getElementById('hp-max').textContent = S.s.maxHp;
-    document.getElementById('bar').style.width = Math.max(0, (S.mp ? hp.hp : S.hp) / S.s.maxHp * 100) + '%';
+    document.getElementById('bar').style.width = Math.max(0, ((S.mp ? (hp.hp ?? S.hp) : S.hp) / S.s.maxHp) * 100) + '%';
     document.getElementById('lvl-txt').textContent = save.metaLvl;
     document.getElementById('xp-txt').textContent = S.xp;
     document.getElementById('xp-next').textContent = S.xpNext;
@@ -153,13 +155,17 @@
     const ready = S.dashT <= 0;
     document.getElementById('dash-txt').textContent = ready ? 'PRÊT' : S.dashT.toFixed(1) + 's';
     document.getElementById('dash').style.width = ready ? '100%' : ((1 - S.dashT / S.s.dashCd) * 100) + '%';
-    const perkNames = Object.keys(S.perks).map(id => PERKS.find(p => p.id === id).name + '×' + S.perks[id]).join(' • ');
+    const perkNames = Object.keys(S.perks).map(id => { const perk = PERKS.find(p => p.id === id); return (perk ? perk.name : id) + '×' + S.perks[id]; }).join(' • ');
     document.getElementById('perk-txt').textContent = perkNames + (S.combo > 1 ? '  •  🔥 COMBO ×' + S.combo : '');
     if (S.mp) {
       const list = (S.players.length ? S.players : [{ id: 'me', dead: 0, hp: S.hp, maxHp: S.s.maxHp }])
-        .map(p => (p.id === 'me' ? '🟦 Toi' : '🟨 ' + (p.name || 'Allié')) + ' : ' + Math.max(0, Math.ceil(p.hp ?? p.hp)) + ' PV' + (p.dead ? ' ☠️' : ''))
+        .map(p => (p.id === localId ? '🟦 Toi' : '🟨 ' + (p.name || 'Allié')) + ' : ' + Math.max(0, Math.ceil(p.hp ?? 0)) + ' PV' + (p.dead ? ' ☠️' : ''))
         .join('<br>');
-      document.getElementById('players-list').innerHTML = list;
+      const playersEl = document.getElementById('players-list');
+      if (playersEl) { playersEl.innerHTML = list; playersEl.classList.remove('hidden'); }
+    } else {
+      const playersEl = document.getElementById('players-list');
+      if (playersEl) playersEl.classList.add('hidden');
     }
   }
 
@@ -221,7 +227,7 @@
     if (S.mp) {
       for (const p of S.players) {
         if (p.dead) continue;
-        const isMe = p.id === 'me';
+        const isMe = p.id === (S.localPid || 'me');
         ctx.shadowColor = isMe ? '#22d3ee' : '#fbbf24'; ctx.shadowBlur = 18;
         ctx.fillStyle = isMe ? '#22d3ee' : '#fbbf24';
         ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, 7); ctx.fill();

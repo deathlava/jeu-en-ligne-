@@ -9,7 +9,7 @@
   :root { font-family: system-ui, sans-serif; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #05070f; color: #e5e7eb; overflow: hidden; }
-  #game { display: block; margin: 0 auto; background: #0b0f1a; cursor: crosshair; }
+  #game { display: block; width: min(100vw, 160vh); height: auto; max-height: 100vh; margin: 0 auto; background: #0b0f1a; cursor: crosshair; }
   .overlay {
     position: fixed; inset: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 14px;
@@ -46,31 +46,49 @@
     background: #1b2334; border: 2px solid #2c3a55; color: #e5e7eb; padding: 10px;
     border-radius: 8px; font-size: 18px; text-align: center; letter-spacing: 4px; text-transform: uppercase;
   }
-  #hud { position: fixed; top: 10px; left: 12px; font-size: 14px; pointer-events: none; text-shadow: 0 1px 4px #000; z-index: 5; line-height: 1.7; }
-  #bar-wrap { width: 220px; height: 14px; background: #1b2334; border-radius: 7px; margin-top: 4px; overflow: hidden; border: 1px solid #2c3a55; }
-  #bar { height: 100%; width: 100%; background: linear-gradient(90deg, #ef4444, #f87171); transition: width .1s; }
-  #xp-wrap { width: 220px; height: 8px; border: 1px solid #2c3a55; }
-  #xp { background: linear-gradient(90deg, #3b82f6, #22d3ee); }
-  #dash-wrap { width: 120px; height: 6px; border: 1px solid #2c3a55; }
-  #dash { background: linear-gradient(90deg, #22d3ee, #a5f3fc); }
-  #net-info { position: fixed; top: 10px; right: 12px; font-size: 13px; color: #22d3ee; text-shadow: 0 1px 4px #000; z-index: 5; text-align: right; pointer-events: none; }
-  #players-list { font-size: 12px; color: #94a3b8; text-align: left; margin-top: 6px; line-height: 1.5; }
+  #hud { position: fixed; top: 14px; left: 14px; width: min(300px, calc(100vw - 28px)); padding: 14px 15px; border: 1px solid rgba(125,155,205,.28); border-radius: 16px; background: linear-gradient(145deg, rgba(13,22,40,.94), rgba(7,12,25,.86)); box-shadow: 0 12px 36px rgba(0,0,0,.35), inset 0 1px rgba(255,255,255,.05); backdrop-filter: blur(12px); pointer-events: none; text-shadow: 0 1px 3px #000; z-index: 5; line-height: 1.55; }
+  .hud-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; color:#cbd5e1; font-size:11px; font-weight:900; letter-spacing:1.6px; text-transform:uppercase; }
+  .hud-row { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13px; color:#cbd5e1; }
+  .hud-row strong { color:#f8fafc; font-variant-numeric:tabular-nums; }
+  .hud-section { margin-top:9px; }
+  .hud-label { display:flex; justify-content:space-between; gap:8px; color:#94a3b8; font-size:11px; margin-bottom:4px; }
+  #bar-wrap, #xp-wrap, #dash-wrap { width:100%; overflow:hidden; border-radius:999px; background:#1b2334; border:1px solid rgba(148,163,184,.2); }
+  #bar-wrap { height:11px; }
+  #bar { height:100%; width:100%; border-radius:999px; background:linear-gradient(90deg,#dc2626,#fb7185); box-shadow:0 0 12px rgba(248,113,113,.4); transition:width .12s; }
+  #xp-wrap { height:7px; }
+  #xp { height:100%; background:linear-gradient(90deg,#2563eb,#22d3ee); transition:width .12s; }
+  #dash-wrap { height:6px; }
+  #dash { height:100%; background:linear-gradient(90deg,#0891b2,#67e8f9); transition:width .12s; }
+  #perk-txt { color:#a5b4fc; font-size:11px; line-height:1.45; margin-top:9px; overflow-wrap:anywhere; }
+  #hud-hint { color:#64748b; font-size:10px; margin-top:8px; border-top:1px solid rgba(148,163,184,.13); padding-top:7px; }
+  #net-info { position: fixed; top: 14px; right: 14px; max-width:min(280px, calc(100vw - 28px)); padding:10px 13px; border:1px solid rgba(34,211,238,.25); border-radius:12px; background:rgba(8,20,34,.86); font-size:12px; color:#67e8f9; text-shadow:0 1px 4px #000; z-index:5; text-align:right; pointer-events:none; }
+  #players-list { font-size:11px; color:#94a3b8; text-align:left; margin-top:8px; line-height:1.55; padding-top:7px; border-top:1px solid rgba(148,163,184,.13); }
+  @media (max-width: 640px) { h1 { font-size:clamp(28px,8vw,40px); letter-spacing:2px; } .overlay { overflow-y:auto; justify-content:flex-start; padding:24px 14px; } #hud { top:8px; left:8px; width:min(240px, calc(100vw - 16px)); padding:10px 11px; } #net-info { top:8px; right:8px; max-width:42vw; font-size:10px; } .card { width:min(100%, 260px); } button { max-width:100%; } }
+  @media (max-height: 520px) { .overlay { justify-content:flex-start; overflow-y:auto; } }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 
-<div id="hud">
-  <div>❤️ <b id="hp-txt">100</b> / <span id="hp-max">100</span></div>
-  <div id="bar-wrap"><div id="bar"></div></div>
-  <div>Niveau <b id="lvl-txt">1</b> — XP <b id="xp-txt">0</b>/<span id="xp-next">10</span></div>
-  <div id="xp-wrap" style="background:#1b2334;border-radius:4px;overflow:hidden;"><div id="xp" style="height:100%;width:0%;transition:width .1s;"></div></div>
-  <div>Vague <b id="wave-txt">1</b> — Ennemis : <b id="en-txt">0</b></div>
-  <div>💰 <b id="gold-txt">0</b></div>
-  <div>Dash : <span id="dash-txt">PRÊT</span></div>
-  <div id="dash-wrap" style="background:#1b2334;border-radius:3px;overflow:hidden;"><div id="dash" style="height:100%;width:100%;"></div></div>
-  <div id="perk-txt" style="color:#64748b;font-size:12px;"></div>
-  <div style="color:#475569;font-size:12px;">M : son • Shift : dash • Échap : pause</div>
+<div id="hud" aria-live="polite">
+  <div class="hud-head"><span>⚔ Arène Warrior</span><span id="hud-mode">COMBAT</span></div>
+  <div class="hud-section">
+    <div class="hud-row"><span>❤️ Santé</span><strong><span id="hp-txt">100</span> / <span id="hp-max">100</span></strong></div>
+    <div id="bar-wrap"><div id="bar"></div></div>
+  </div>
+  <div class="hud-section">
+    <div class="hud-row"><span>⭐ Niveau <strong id="lvl-txt">1</strong></span><strong>XP <span id="xp-txt">0</span>/<span id="xp-next">10</span></strong></div>
+    <div id="xp-wrap"><div id="xp" style="width:0%;"></div></div>
+  </div>
+  <div class="hud-section hud-row"><span>🌊 Vague <strong id="wave-txt">1</strong></span><span>Ennemis <strong id="en-txt">0</strong></span></div>
+  <div class="hud-row"><span>💰 Or</span><strong id="gold-txt">0</strong></div>
+  <div class="hud-section">
+    <div class="hud-label"><span>💨 Dash</span><strong id="dash-txt">PRÊT</strong></div>
+    <div id="dash-wrap"><div id="dash" style="width:100%;"></div></div>
+  </div>
+  <div id="perk-txt"></div>
+  <div id="players-list" class="hidden"></div>
+  <div id="hud-hint">M : son · Maj : dash · Échap : pause</div>
 </div>
 
 <div id="net-info"></div>
@@ -151,7 +169,4 @@
   </div>
 </div>
 
-<script src="game1.js"></script>
-<script src="game2.js"></script>
-<script src="game3.js"></script>
-<script src="game4.js"></script>
+<script src="game.js"></script>

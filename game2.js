@@ -48,6 +48,7 @@
 
   function endRun() {
     state = 'over';
+    const isNewRecord = S.wave > save.bestWave;
     save.runs++; save.bestWave = Math.max(save.bestWave, S.wave); save.totalKills += S.kills;
     save.gold += S.gold;
     while (save.xp >= save.xpNext) {
@@ -56,7 +57,7 @@
       save.xpNext = Math.floor(save.xpNext * 1.5);
     }
     persist();
-    document.getElementById('go-title').textContent = S.wave > save.bestWave ? '🏆 NOUVEAU RECORD !' : '💀 GAME OVER';
+    document.getElementById('go-title').textContent = isNewRecord ? '🏆 NOUVEAU RECORD !' : '💀 GAME OVER';
     document.getElementById('go-stats').innerHTML =
       `Vague atteinte : <b>${S.wave}</b> • Ennemis tués : <b>${S.kills}</b> • Or gagné : <b>${S.gold} 💰</b><br>` +
       `Meilleur combo : <b>×${S.bestCombo || 0}</b> • Niveau d'arène : <b>${save.metaLvl}</b> (XP : ${save.xp}/${save.xpNext})<br>` +
