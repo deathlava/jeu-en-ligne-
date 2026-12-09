@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Arène Warrior</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root { font-family: system-ui, sans-serif; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #05070f; color: #e5e7eb; overflow: hidden; }
+  #game { display: block; margin: 0 auto; background: #0b0f1a; cursor: crosshair; }
+  .overlay {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px;
+    background: radial-gradient(ellipse at center, rgba(10,14,30,.86), rgba(3,5,12,.96));
+    z-index: 10; text-align: center; padding: 20px;
+  }
+  .hidden { display: none; }
+  h1 {
+    font-size: 46px; font-weight: 900; letter-spacing: 4px;
+    background: linear-gradient(90deg, #fbbf24, #f472b6, #22d3ee);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 18px rgba(251,191,36,.35));
+  }
+  h2 { color: #fbbf24; letter-spacing: 2px; }
+  p { max-width: 540px; line-height: 1.6; color: #9ca3af; }
+  button {
+    background: linear-gradient(180deg, #fcd34d, #f59e0b); color: #111827; border: none;
+    padding: 14px 36px; font-size: 18px; font-weight: 800; border-radius: 12px; cursor: pointer;
+    box-shadow: 0 0 22px rgba(251,191,36,.35); transition: .15s; letter-spacing: 1px;
+  }
+  button:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(251,191,36,.55); }
+  button.ghost { background: #1b2334; color: #cbd5e1; font-size: 14px; padding: 10px 20px; box-shadow: none; font-weight: 600; }
+  .upg { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; max-width: 900px; }
+  .card {
+    background: linear-gradient(180deg, #1c2537, #141b2b); border: 2px solid #2c3a55; border-radius: 16px;
+    padding: 20px 18px; width: 200px; cursor: pointer; transition: .15s;
+  }
+  .card:hover { border-color: #fbbf24; transform: translateY(-4px); box-shadow: 0 8px 24px rgba(251,191,36,.18); }
+  .card b { display: block; color: #fbbf24; margin-bottom: 6px; font-size: 17px; }
+  .card span { font-size: 13px; color: #94a3b8; line-height: 1.45; display: block; }
+  .stats { font-size: 14px; color: #94a3b8; }
+  .stats b { color: #e2e8f0; }
+  input {
+    background: #1b2334; border: 2px solid #2c3a55; color: #e5e7eb; padding: 10px;
+    border-radius: 8px; font-size: 18px; text-align: center; letter-spacing: 4px; text-transform: uppercase;
+  }
+  #hud { position: fixed; top: 10px; left: 12px; font-size: 14px; pointer-events: none; text-shadow: 0 1px 4px #000; z-index: 5; line-height: 1.7; }
+  #bar-wrap { width: 220px; height: 14px; background: #1b2334; border-radius: 7px; margin-top: 4px; overflow: hidden; border: 1px solid #2c3a55; }
+  #bar { height: 100%; width: 100%; background: linear-gradient(90deg, #ef4444, #f87171); transition: width .1s; }
+  #xp-wrap { width: 220px; height: 8px; border: 1px solid #2c3a55; }
+  #xp { background: linear-gradient(90deg, #3b82f6, #22d3ee); }
+  #dash-wrap { width: 120px; height: 6px; border: 1px solid #2c3a55; }
+  #dash { background: linear-gradient(90deg, #22d3ee, #a5f3fc); }
+  #net-info { position: fixed; top: 10px; right: 12px; font-size: 13px; color: #22d3ee; text-shadow: 0 1px 4px #000; z-index: 5; text-align: right; pointer-events: none; }
+  #players-list { font-size: 12px; color: #94a3b8; text-align: left; margin-top: 6px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div>❤️ <b id="hp-txt">100</b> / <span id="hp-max">100</span></div>
+  <div id="bar-wrap"><div id="bar"></div></div>
+  <div>Niveau <b id="lvl-txt">1</b> — XP <b id="xp-txt">0</b>/<span id="xp-next">10</span></div>
+  <div id="xp-wrap" style="background:#1b2334;border-radius:4px;overflow:hidden;"><div id="xp" style="height:100%;width:0%;transition:width .1s;"></div></div>
+  <div>Vague <b id="wave-txt">1</b> — Ennemis : <b id="en-txt">0</b></div>
+  <div>💰 <b id="gold-txt">0</b></div>
+  <div>Dash : <span id="dash-txt">PRÊT</span></div>
+  <div id="dash-wrap" style="background:#1b2334;border-radius:3px;overflow:hidden;"><div id="dash" style="height:100%;width:100%;"></div></div>
+  <div id="perk-txt" style="color:#64748b;font-size:12px;"></div>
+  <div style="color:#475569;font-size:12px;">M : son • Shift : dash • Échap : pause</div>
+</div>
+
+<div id="net-info"></div>
+
+<div id="menu" class="overlay">
+  <h1>⚔️ ARÈNE WARRIOR</h1>
+  <p>ZQSD / WASD pour bouger • Souris pour viser • Clic ou Espace pour tirer • <b style="color:#22d3ee;">Shift pour dasher</b>.<br>
+  Survis aux vagues, enchaîne les éliminations pour ton combo, monte en niveau et choisis tes améliorations.</p>
+  <p class="stats" id="profile-stats"></p>
+  <button id="btn-play">JOUER (solo)</button>
+  <button class="ghost" id="btn-host">🌍 HÉBERGER UNE PARTIE EN LIGNE</button>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <button class="ghost" id="btn-join">REJOINDRE</button>
+    <input id="join-code" maxlength="4" placeholder="CODE" style="width:110px;" />
+  </div>
+  <p class="stats" id="net-status"></p>
+  <button class="ghost" id="btn-shop">🛒 Boutique</button>
+  <button class="ghost" id="btn-reset">Réinitialiser ma progression</button>
+</div>
+
+<div id="lobby" class="overlay hidden">
+  <h2>🌍 SALON EN LIGNE</h2>
+  <p>Code du salon à envoyer à tes potes :</p>
+  <h1 id="room-code" style="font-size:56px;">----</h1>
+  <p class="stats" id="lobby-players"></p>
+  <button id="btn-start-mp">LANCER LA PARTIE</button>
+  <button class="ghost" id="btn-lobby-back">Annuler</button>
+</div>
+
+<div id="levelup" class="overlay hidden">
+  <h2>⬆️ NIVEAU SUPÉRIEUR !</h2>
+  <p>Choisis une amélioration :</p>
+  <div class="upg" id="upg-list"></div>
+</div>
+
+<div id="gameover" class="overlay hidden">
+  <h2 id="go-title">💀 GAME OVER</h2>
+  <p id="go-stats"></p>
+  <button id="btn-retry">REJOUER</button>
+  <button class="ghost" id="btn-menu">Menu</button>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <h2>⏸️ Pause</h2>
+  <p class="stats" id="pause-stats"></p>
+  <button id="btn-resume">Continuer</button>
+</div>
+
+<div id="shop" class="overlay hidden">
+  <h2>🛒 BOUTIQUE</h2>
+  <p>Or : <b id="shop-gold" style="color:#fbbf24;">0</b> — les achats sont permanents et se cumulent à chaque partie.</p>
+  <div class="upg" id="shop-list"></div>
+  <button class="ghost" id="btn-shop-close">Fermer</button>
+</div>
+
+<div id="admin" class="overlay hidden">
+  <h2>⚙️ PANNEAU ADMIN</h2>
+  <div id="admin-login">
+    <p>Accès restreint. Mot de passe admin :</p>
+    <input id="admin-pass" type="password" style="letter-spacing:0;text-transform:none;" />
+    <button id="btn-admin-login">Valider</button>
+  </div>
+  <div id="admin-panel" class="hidden">
+    <p style="color:#f87171;">⚠️ Mode admin actif — toutes les actions sont journalisées.</p>
+    <div class="upg">
+      <div class="card" data-admin="gold"><b>💰 +1000 or</b><span>Ajoute 1000 pièces</span></div>
+      <div class="card" data-admin="killall"><b>☠️ Tout tuer</b><span>Élimine tous les ennemis</span></div>
+      <div class="card" data-admin="skip"><b>⏭️ Vague suivante</b><span>Termine la vague en cours</span></div>
+      <div class="card" data-admin="inv"><b>🛡️ Invincible</b><span>Active/désactive l'invincibilité</span></div>
+      <div class="card" data-admin="oneshot"><b>🔥 One-shot</b><span>Dégâts ×1000 on/off</span></div>
+      <div class="card" data-admin="maxxp"><b>⬆️ Niveau immédiat</b><span>Remplit la barre d'XP</span></div>
+      <div class="card" data-admin="heal"><b>❤️ Soin complet</b><span>Restaure tous les PV</span></div>
+      <div class="card" data-admin="pass"><b>🔑 Mot de passe</b><span>Changer le mot de passe admin</span></div>
+      <div class="card" data-admin="log"><b>📜 Journal d'abus</b><span>Affiche les actions admin</span></div>
+    </div>
+    <p class="stats" id="admin-log" style="max-height:130px;overflow:auto;"></p>
+    <button class="ghost" id="btn-admin-close">Fermer</button>
+  </div>
+</div>
+
+<script src="game1.js"></script>
+<script src="game2.js"></script>
+<script src="game3.js"></script>
+<script src="game4.js"></script>
