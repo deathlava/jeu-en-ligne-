@@ -668,9 +668,11 @@
         const wob = e.type === 'runner' ? Math.sin(S.t * 8 + e.r) * 0.35 : 0;
         stepEnemy(Math.cos(a + wob) * e.speed * spd * dt, Math.sin(a + wob) * e.speed * spd * dt);
       }
-      // Séparation : les monstres ne s'empilent pas les uns sur les autres.
-      for (const o of S.enemies) {
-        if (o === e) continue;
+      // Séparation : les monstres ne s'empilent pas (on ne teste que 5 voisins, pour la performance).
+      const ei = S.enemies.indexOf(e);
+      for (let k = 1; k <= 5; k++) {
+        const o = S.enemies[(ei + k) % S.enemies.length];
+        if (!o || o === e) continue;
         const dd = Math.hypot(o.x - e.x, o.y - e.y);
         if (dd > 0 && dd < e.r + o.r) { e.x -= (o.x - e.x) / dd * 40 * dt; e.y -= (o.y - e.y) / dd * 40 * dt; }
       }
@@ -1016,8 +1018,8 @@
       const id = 'p' + (S.players.length + 1) + '_' + Math.floor(Math.random() * 99);
       conn._pid = id;
       const st = JSON.parse(JSON.stringify(S.s));
-      const spawnA = Math.random() * Math.PI * 2, spawnR = 95 + Math.random() * 45;
-      S.players.push({ id, cid: conn, name: d.name, x: W/2 + Math.cos(spawnA)*spawnR, y: H/2 + Math.sin(spawnA)*spawnR, hp: st.maxHp, s: st, dead: false, invuln: 10, skin: conn._skin || 'cyan', weaponSkin: conn._weaponSkin || 'steel', trailSkin: conn._trailSkin || 'classic' });
+      const sp = spawnPoint(220); // spawn aléatoire, jamais dans un mur
+      S.players.push({ id, cid: conn, name: d.name, x: sp.x, y: sp.y, hp: st.maxHp, s: st, dead: false, invuln: 10, floor: S.floor || 0, skin: conn._skin || 'cyan', weaponSkin: conn._weaponSkin || 'steel', trailSkin: conn._trailSkin || 'classic' });
       send(conn, { t: 'start', wave: S.wave, map: S.mapId });
       const joined = S.players.find(q => q.id === id);
       send(conn, { t: 'welcome', id, x: joined.x, y: joined.y });
@@ -1287,11 +1289,13 @@
     }
     if (!S) { ctx.restore(); return; }
 
+    // Gemmes : halo dessiné en 2 cercles (bien plus rapide que shadowBlur).
     for (const gem of S.gems) {
-      ctx.fillStyle = '#3b82f6'; ctx.shadowColor = '#3b82f6'; ctx.shadowBlur = 8;
+      ctx.globalAlpha = .35; ctx.fillStyle = '#3b82f6';
+      ctx.beginPath(); ctx.arc(gem.x, gem.y, (gem.r || 3) + 3, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.beginPath(); ctx.arc(gem.x, gem.y, gem.r || 3, 0, 7); ctx.fill();
     }
-    ctx.shadowBlur = 0;
     for (const h of S.hearts) {
       ctx.font = '18px system-ui'; ctx.textAlign = 'center';
       ctx.globalAlpha = (h.t || 10) < 3 ? (Math.sin(S.t * 12) + 1) / 2 * .8 + .2 : 1;
@@ -1300,16 +1304,23 @@
     ctx.globalAlpha = 1;
     for (const p of S.parts) { ctx.globalAlpha = Math.max(0, p.life / .4); ctx.fillStyle = p.c; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }
     ctx.globalAlpha = 1;
-    ctx.shadowColor = '#f472b6'; ctx.shadowBlur = 10; ctx.fillStyle = '#f472b6';
-    for (const b of S.ebullets) { ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#f472b6';
+    for (const b of S.ebullets) { ctx.globalAlpha = .3; ctx.beginPath(); ctx.arc(b.x, b.y, 9, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, 7); ctx.fill(); }
     const trail = getTrailSkin();
-    ctx.shadowColor = trail.color; ctx.fillStyle = trail.color;
-    for (const b of S.bullets) { ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, 7); ctx.fill(); }
-    ctx.shadowBlur = 0;
+    ctx.fillStyle = trail.color;
+    for (const b of S.bullets) { ctx.globalAlpha = .3; ctx.beginPath(); ctx.arc(b.x, b.y, 8, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, 7); ctx.fill(); }
 
     for (const e of S.enemies) {
-      const unit = Math.max(2, Math.round(e.r / 5));
-      pixelActor(e.x, e.y, e.color || '#f87171', '#7f1d1d', unit, 1);
+      // Rendu détaillé si peu d'ennemis, silhouette rapide en horde (performance).
+      if (S.enemies.length <= 25) {
+        const unit = Math.max(2, Math.round(e.r / 5));
+        pixelActor(e.x, e.y, e.color || '#f87171', '#7f1d1d', unit, 1);
+      } else {
+        ctx.fillStyle = e.slowT > 0 ? '#93c5fd' : (e.color || '#f87171');
+        ctx.beginPath(); ctx.arc(e.x, e.y - e.r * 0.25, e.r * 0.55, 0, 7); ctx.fill();
+        ctx.fillRect(e.x - e.r * 0.6, e.y - e.r * 0.1, e.r * 1.2, e.r * 0.9);
+        ctx.fillStyle = '#7f1d1d'; ctx.fillRect(e.x - e.r * 0.6, e.y + e.r * 0.8, e.r * 0.45, e.r * 0.35); ctx.fillRect(e.x + e.r * 0.15, e.y + e.r * 0.8, e.r * 0.45, e.r * 0.35);
+      }
       if (e.maxHp !== undefined && e.hp !== undefined && e.hp < e.maxHp) {
         ctx.fillStyle = '#1b2334'; ctx.fillRect(e.x - e.r, e.y - e.r - 8, e.r * 2, 4);
         ctx.fillStyle = '#ef4444'; ctx.fillRect(e.x - e.r, e.y - e.r - 8, e.r * 2 * Math.max(0, e.hp / e.maxHp), 4);
@@ -1782,15 +1793,16 @@
     selectedMapId = mapPool[Math.floor(Math.random() * mapPool.length)];
     pvpEventClock = 35; pvpEventUntil = 0; pvpEventName = ''; pvpEventId = ''; pvpEventLast = '';
     S = newRun(); S.mapId = selectedMapId;
-    S.players = [{ id: 'me', name: 'Hôte', x: W/2, y: H/2, hp: S.s.maxHp, s: JSON.parse(JSON.stringify(S.s)), dead: false, invuln: 10, skin: save.equippedSkin, weaponSkin: save.equippedWeaponSkin, trailSkin: save.equippedTrailSkin }];
-    S.px = W/2; S.py = H/2;
+    const hostSp = spawnPoint(220);
+    S.players = [{ id: 'me', name: 'Hôte', x: hostSp.x, y: hostSp.y, hp: S.s.maxHp, s: JSON.parse(JSON.stringify(S.s)), dead: false, invuln: 10, floor: 0, skin: save.equippedSkin, weaponSkin: save.equippedWeaponSkin, trailSkin: save.equippedTrailSkin }];
+    S.px = hostSp.x; S.py = hostSp.y;
     for (const conn of net.conns) {
       if (!conn.open) continue;
       const id = 'p' + (S.players.length + 1) + '_' + Math.floor(Math.random() * 99);
       conn._pid = id;
       const st = JSON.parse(JSON.stringify(S.s));
-      const spawnA = Math.random() * Math.PI * 2, spawnR = 95 + Math.random() * 45;
-      const player = { id, cid: conn, name: conn._name || 'Joueur', x: W/2 + Math.cos(spawnA)*spawnR, y: H/2 + Math.sin(spawnA)*spawnR, hp: st.maxHp, s: st, dead: false, invuln: 10, skin: conn._skin || 'cyan', weaponSkin: conn._weaponSkin || 'steel', trailSkin: conn._trailSkin || 'classic' };
+      const sp = spawnPoint(220); // spawn aléatoire, jamais dans un mur
+      const player = { id, cid: conn, name: conn._name || 'Joueur', x: sp.x, y: sp.y, hp: st.maxHp, s: st, dead: false, invuln: 10, floor: 0, skin: conn._skin || 'cyan', weaponSkin: conn._weaponSkin || 'steel', trailSkin: conn._trailSkin || 'classic' };
       S.players.push(player);
       send(conn, { t: 'start', wave: 1, map: S.mapId });
       send(conn, { t: 'welcome', id, x: player.x, y: player.y });
