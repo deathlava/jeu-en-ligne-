@@ -42,8 +42,36 @@
     WALL_CACHE[mapId] = walls;
     return walls;
   }
+  // ---- Étages : chaque carte a plusieurs niveaux reliés par des escaliers ----
+  const FLOORS_PER_MAP = { garden: 2, dungeon: 3, desert: 2, backrooms: 3, ice: 2, neon: 2 };
+  function floorCount(mapId) { return FLOORS_PER_MAP[(mapId || '').split('#')[0]] || 2; }
+  function floorSuffix() { return S && S.floor ? '#f' + S.floor : ''; }
+  const STAIR_CACHE = {};
+  function stairsFor(mapKey) {
+    if (STAIR_CACHE[mapKey]) return STAIR_CACHE[mapKey];
+    const [mapId, fPart] = mapKey.split('#');
+    const floor = fPart ? parseInt(fPart.slice(1), 10) || 0 : 0;
+    const rng = seededRng('stair-' + mapKey);
+    const list = [];
+    const spots = [];
+    for (let i = 0; i < 60 && spots.length < 4; i++) {
+      const x = 160 + rng() * (ARENA.w - 320), y = 140 + rng() * (ARENA.h - 280);
+      if (Math.hypot(x - ARENA.w / 2, y - ARENA.h / 2) < 260) continue;
+      let blocked = false;
+      for (const w of wallsFor(mapKey)) { if (x + 30 > w.x && x - 30 < w.x + w.w && y + 30 > w.y && y - 30 < w.y + w.h) { blocked = true; break; } }
+      if (blocked) continue;
+      if (spots.some(p => Math.hypot(p.x - x, p.y - y) < 400)) continue;
+      spots.push({ x, y });
+    }
+    while (spots.length < 4) spots.push({ x: 200 + spots.length * 260, y: 200 + spots.length * 240 });
+    const maxF = floorCount(mapId) - 1;
+    if (floor > 0) list.push({ x: Math.round(spots[0].x), y: Math.round(spots[0].y), dir: -1 });
+    if (floor < maxF) list.push({ x: Math.round(spots[1].x), y: Math.round(spots[1].y), dir: 1 });
+    STAIR_CACHE[mapKey] = list;
+    return list;
+  }
   function wallAt(x, y, r = 14) {
-    for (const w of wallsFor(S ? S.mapId : selectedMapId)) {
+    for (const w of wallsFor((S ? S.mapId : selectedMapId) + floorSuffix())) {
       if (x + r > w.x && x - r < w.x + w.w && y + r > w.y && y - r < w.y + w.h) return w;
     }
     return null;
@@ -91,13 +119,13 @@
     { id: 'hammer',  name: 'Marteau',           desc: 'Le plus lent du jeu • dégâts énormes',        cost: 20,  cur: 'gem', damage: 105, speed: 0, life: .24, fireCd: 1.3, kind: 'melee' },
     { id: 'scythe',  name: 'Faux',              desc: 'Fauche large • idéale en mélée',              cost: 35,  cur: 'gem', damage: 60, speed: 0, life: .28, fireCd: .8, kind: 'melee' },
     { id: 'pistol',  name: 'Pistolet',          desc: 'Arme équilibrée • cadence régulière',         cost: 120, damage: 14, speed: 650, life: 1.25, fireCd: .30, kind: 'bullet', mag: 12, reload: 1.2 },
-    { id: 'revolver',name: 'Revolver',          desc: 'Puissant • rechargement lent',                cost: 200, damage: 34, speed: 760, life: 1.3,  fireCd: .70, kind: 'bullet', mag: 6, reload: 2.2 },
+    { id: 'revolver',name: 'Revolver',          desc: 'Précision parfaite • rechargement lent',                cost: 200, damage: 34, speed: 760, life: 1.3,  fireCd: .70, kind: 'bullet', spread: 0, mag: 6, reload: 2.2 },
     { id: 'dual',    name: 'Double pistolet',   desc: 'Deux balles en éventail • cadence vive',      cost: 15,  cur: 'gem', damage: 11, speed: 640, life: 1.1,  fireCd: .26, kind: 'bullet', pellets: 2, spread: .09, mag: 20, reload: 1.6 },
     { id: 'smg',     name: 'Pistolet-mitrailleur', desc: 'Rafales rapides • dégâts faibles par balle', cost: 300, damage: 7, speed: 700, life: .9,  fireCd: .09, kind: 'bullet', spread: .22, mag: 30, reload: 1.8 },
-    { id: 'rifle',   name: "Fusil d'assaut",   desc: 'Polyvalent • précis à moyenne portée',        cost: 450, damage: 17, speed: 820, life: 1.2, fireCd: .16, kind: 'bullet', spread: .07, mag: 24, reload: 2.0 },
+    { id: 'rifle',   name: "Fusil d'assaut",   desc: 'Rafale de 2 balles • cadence élevée',        cost: 450, damage: 17, speed: 820, life: 1.2, fireCd: .16, kind: 'bullet', spread: .05, pellets: 2, mag: 24, reload: 2.0 },
     { id: 'shotgun', name: 'Fusil à pompe',     desc: '5 plombs dévastateurs • courte portée',       cost: 380, damage: 12, speed: 560, life: .42, fireCd: .85, kind: 'bullet', pellets: 5, spread: .30, mag: 6, reload: 2.4 },
     { id: 'sniper',  name: 'Sniper',            desc: 'Tir très puissant • cadence lente',           cost: 350, damage: 55, speed: 920, life: 1.55, fireCd: .95, kind: 'bullet', mag: 5, reload: 2.6 },
-    { id: 'xbow',    name: 'Arbalète',          desc: 'Carreau perforant silencieux',                cost: 25,  cur: 'gem', damage: 48, speed: 700, life: 1.6, fireCd: .9, kind: 'bullet', spread: .02, mag: 4, reload: 1.5 },
+    { id: 'xbow',    name: 'Arbalète',          desc: 'Carreau perforant • traverse 3 cibles',                cost: 25,  cur: 'gem', damage: 48, speed: 700, life: 1.6, fireCd: .9, kind: 'bullet', spread: .02, pierce: 3, mag: 4, reload: 1.5 },
     { id: 'ice',     name: 'Lanceur de glace',  desc: 'Ralentit la cible • dégâts moyens',           cost: 30,  cur: 'gem', damage: 24, speed: 520, life: 1.2, fireCd: .5, kind: 'bullet', mag: 10, reload: 1.7 },
     { id: 'tesla',   name: 'Arme électrique',   desc: 'Arc instable • cadence élevée',               cost: 40,  cur: 'gem', damage: 15, speed: 780, life: .8,  fireCd: .2, kind: 'bullet', spread: .35, mag: 16, reload: 1.4 },
     { id: 'plasma',  name: 'Arme à plasma',     desc: "LÉGENDAIRE • boules d'énergie lentes",       cost: 60,  cur: 'gem', damage: 70, speed: 430, life: 1.7, fireCd: .75, kind: 'bullet', mag: 8, reload: 2.2, legendary: true },
@@ -349,6 +377,7 @@
       combo: 0, comboT: 0, bestCombo: 0, gemId: 0, heartId: 0,
       perks: {},
       hp: st.maxHp,
+      floor: 0, tpCd: 0, bloom: 0, scoped: false,
       ammo: 0, reloadT: 0,
       crates: [], zone: null, evName: '', evUntil: 0,
       adm: { inv: false, oneshot: false },
@@ -376,17 +405,18 @@
 
   function spawnWave() {
     const w = S.wave;
+    const fm = 1 + 0.45 * (S.floor || 0);
     const n = 4 + w * 2 + Math.floor(w * w * 0.3);
     for (let i = 0; i < Math.min(n, 60); i++) {
       const { x, y } = edgeSpawn(26, 180);
       const roll = Math.random();
-      if (w >= 3 && roll < 0.2) S.enemies.push({ type: 'runner', x, y, r: 10, hp: 14 * (1 + w * 0.3), maxHp: 14 * (1 + w * 0.3), speed: 130 + w * 8, color: '#fb923c' });
-      else if (w >= 5 && roll > 0.82) S.enemies.push({ type: 'shooter', x, y, r: 13, hp: 26 * (1 + w * 0.3), maxHp: 26 * (1 + w * 0.3), speed: 60 + w * 3, color: '#a78bfa', fireT: 1 + Math.random() * 2 });
-      else S.enemies.push({ type: 'chaser', x, y, r: 14 + Math.random() * 8, hp: 20 * (1 + w * 0.35), maxHp: 20 * (1 + w * 0.35), speed: 60 + w * 6 + Math.random() * 40, color: '#f87171' });
+      if (w >= 3 && roll < 0.2) S.enemies.push({ type: 'runner', x, y, r: 10, hp: 14 * (1 + w * 0.3) * fm, maxHp: 14 * (1 + w * 0.3) * fm, speed: 130 + w * 8, color: '#fb923c' });
+      else if (w >= 5 && roll > 0.82) S.enemies.push({ type: 'shooter', x, y, r: 13, hp: 26 * (1 + w * 0.3) * fm, maxHp: 26 * (1 + w * 0.3) * fm, speed: 60 + w * 3, color: '#a78bfa', fireT: 1 + Math.random() * 2 });
+      else S.enemies.push({ type: 'chaser', x, y, r: 14 + Math.random() * 8, hp: 20 * (1 + w * 0.35) * fm, maxHp: 20 * (1 + w * 0.35) * fm, speed: 60 + w * 6 + Math.random() * 40, color: '#f87171' });
     }
     if (w % 5 === 0) {
       const { x: bx, y: by } = edgeSpawn(46, 250);
-      S.enemies.push({ type: 'boss', x: bx, y: by, r: 34, hp: 60 * (1 + w * 0.4), maxHp: 60 * (1 + w * 0.4), speed: 55 + w * 3, color: '#ef4444', boss: true });
+      S.enemies.push({ type: 'boss', x: bx, y: by, r: 34, hp: 60 * (1 + w * 0.4) * fm, maxHp: 60 * (1 + w * 0.4) * fm, speed: 55 + w * 3, color: '#ef4444', boss: true });
       sfx.boss(); doShake(8, 0.4);
       addText(W/2, H/2 - 40, '⚠️ BOSS !', '#ef4444', 30);
     }
@@ -443,13 +473,20 @@
     const x = px !== undefined ? px : S.px, y = py !== undefined ? py : S.py;
     const weapon = getWeapon(weaponId || save.equippedWeapon);
     const n = weapon.kind === 'melee' ? 1 : (shots !== undefined ? shots : Math.max(weapon.pellets || 1, S.s.shots));
-    const d = (dmg !== undefined && ownerId !== 'me' ? weapon.damage : weapon.damage) * (evActive('dmg') ? 2 : 1);
-    const spread = weapon.spread !== undefined ? weapon.spread : 0.14;
+    let d = (dmg !== undefined && ownerId !== 'me' ? weapon.damage : weapon.damage) * (evActive('dmg') ? 2 : 1);
+    // Mécanique unique par arme
+    let spread = weapon.spread !== undefined ? weapon.spread : 0.14;
+    if (weapon.id === 'smg') spread += Math.min(.14, S.bloom || 0); // bloom : dispersion qui augmente en tirant
+    if (weapon.id === 'sniper' && (S.scoped || ownerId !== 'me' && ownerId !== undefined)) { spread = 0; d *= 1.5; } // viseur : tir parfait ×1.5
+    const pierce = weapon.pierce !== undefined ? weapon.pierce : (weapon.kind === 'melee' && (weapon.id === 'hammer' || weapon.id === 'axe' || weapon.id === 'scythe') ? 99 : undefined);
+    S.lastShotAng = ang;
     for (let i = 0; i < n; i++) {
       const a = ang + (i - (n - 1) / 2) * spread + (spread > 0.15 ? (Math.random() - 0.5) * spread : 0);
       const speed = weapon.speed;
-      S.bullets.push({ x: x + Math.cos(a) * (weapon.kind === 'melee' ? 10 : 16), y: y + Math.sin(a) * (weapon.kind === 'melee' ? 10 : 16), vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: weapon.life, hit: [], dmg: d, owner: ownerId || (S.mp ? (S.localPid || 'me') : 'me'), kind: weapon.kind, weapon: weapon.id });
+      S.bullets.push({ x: x + Math.cos(a) * (weapon.kind === 'melee' ? 10 : 16), y: y + Math.sin(a) * (weapon.kind === 'melee' ? 10 : 16), vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: weapon.life, hit: [], dmg: d, owner: ownerId || (S.mp ? (S.localPid || 'me') : 'me'), kind: weapon.kind, weapon: weapon.id, pierce, floor: S.floor || 0 });
     }
+    if (weapon.id === 'shotgun') { S.pvx = (S.pvx || 0) - Math.cos(ang) * 260; S.pvy = (S.pvy || 0) - Math.sin(ang) * 260; } // recul de la pompe
+    if (weapon.id === 'smg') S.bloom = Math.min(.14, (S.bloom || 0) + .022);
     burst(x + Math.cos(ang) * 20, y + Math.sin(ang) * 20, weapon.kind === 'melee' ? '#e5e7eb' : '#fde68a', 3, 80);
     sfx.shoot();
   }
@@ -614,11 +651,13 @@
           else if (!wallAt(e.x - px, e.y - py, er)) { e.x -= px; e.y -= py; e.slide = -s2; }
         }
       };
+      const spd = (e.slowT > 0 ? 0.5 : 1); // givré : moitié moins rapide
+      if (e.slowT > 0) e.slowT -= dt;
       if (e.type === 'shooter') {
         // Strafe latéral : le tireur reste imprévisible à bonne distance.
-        const strafe = Math.sin(S.t * 2.2 + e.r * 3) * e.speed * 0.55;
-        if (d > 260) stepEnemy(Math.cos(a) * e.speed * dt, Math.sin(a) * e.speed * dt);
-        else if (d < 180) stepEnemy(-Math.cos(a) * e.speed * 0.7 * dt, -Math.sin(a) * e.speed * 0.7 * dt);
+        const strafe = Math.sin(S.t * 2.2 + e.r * 3) * e.speed * spd * 0.55;
+        if (d > 260) stepEnemy(Math.cos(a) * e.speed * spd * dt, Math.sin(a) * e.speed * spd * dt);
+        else if (d < 180) stepEnemy(-Math.cos(a) * e.speed * spd * 0.7 * dt, -Math.sin(a) * e.speed * spd * 0.7 * dt);
         stepEnemy(-Math.sin(a) * strafe * dt, Math.cos(a) * strafe * dt);
         e.fireT -= dt;
         if (e.fireT <= 0 && d < 420) {
@@ -627,7 +666,7 @@
         }
       } else {
         const wob = e.type === 'runner' ? Math.sin(S.t * 8 + e.r) * 0.35 : 0;
-        stepEnemy(Math.cos(a + wob) * e.speed * dt, Math.sin(a + wob) * e.speed * dt);
+        stepEnemy(Math.cos(a + wob) * e.speed * spd * dt, Math.sin(a + wob) * e.speed * spd * dt);
       }
       // Séparation : les monstres ne s'empilent pas les uns sur les autres.
       for (const o of S.enemies) {
@@ -690,10 +729,22 @@
         if (b.hit.includes(e) || Math.hypot(e.x - b.x, e.y - b.y) > e.r + 4) continue;
         const dmg = S.adm.oneshot ? b.dmg * 1000 : b.dmg;
         e.hp -= dmg; b.hit.push(e);
+        // Mécaniques d'impact propres à chaque arme
+        if (b.weapon === 'ice') e.slowT = 1.4;                                   // givre : ralentit
+        if (b.weapon === 'tesla') {                                              // électrique : arc vers l'ennemi le plus proche
+          let best = null, bd = 210;
+          for (const o of S.enemies) { if (o === e || b.hit.includes(o)) continue; const dd = Math.hypot(o.x - e.x, o.y - e.y); if (dd < bd) { bd = dd; best = o; } }
+          if (best) { best.hp -= dmg * 0.5; burst(best.x, best.y, '#67e8f9', 6, 160); addText(best.x, best.y - 12, '⚡', '#67e8f9', 14); if (best.hp <= 0) killEnemy(best, S.enemies.indexOf(best)); }
+        }
+        if (b.weapon === 'plasma') {                                             // plasma : explosion de zone
+          burst(e.x, e.y, '#c084fc', 16, 240); doShake(4, 0.15);
+          for (const o of S.enemies) { if (o === e) continue; if (Math.hypot(o.x - e.x, o.y - e.y) < 80) { o.hp -= dmg * 0.35; if (o.hp <= 0) killEnemy(o, S.enemies.indexOf(o)); } }
+        }
         if (!S.mp || net.mode === 'host') { addText(e.x + (Math.random()-.5)*14, e.y - e.r, Math.round(dmg), '#fde68a', 12); sfx.hit(); }
         burst(b.x, b.y, e.color, 4, 120);
         if (e.hp <= 0) killEnemy(e, j);
-        if (b.hit.length >= S.s.pierce) { S.bullets.splice(i, 1); break; }
+        const maxPierce = b.pierce !== undefined ? b.pierce : S.s.pierce;
+        if (b.hit.length >= maxPierce) { S.bullets.splice(i, 1); break; }
       }
     }
 
@@ -771,7 +822,7 @@
         if (b.life <= 0 || b.x < ARENA.x || b.x > ARENA.x + ARENA.w || b.y < ARENA.y || b.y > ARENA.y + ARENA.h || bulletHitsWall(b.x, b.y)) { S.bullets.splice(i, 1); continue; }
         let consumed = false;
         for (const target of S.players) {
-          if (target.dead || target.id === b.owner || (target.invuln || 0) > 0) continue;
+          if (target.dead || target.id === b.owner || (target.invuln || 0) > 0 || ((target.floor || 0) !== (b.floor || 0))) continue;
           if (Math.hypot(target.x - b.x, target.y - b.y) > (b.kind === 'melee' ? 34 : 14)) continue;
           target.hp -= b.dmg || 10;
           burst(b.x, b.y, '#fb7185', 5, 120);
@@ -809,7 +860,7 @@
         netT = 1 / 12;
         broadcast({ t: 's', w: 1, es: [], b: S.bullets.map(b => [Math.round(b.x), Math.round(b.y), b.owner, b.kind]), eb: [], gm: [], ht: [], map: S.mapId, ev: pvpEventUntil > 0 ? pvpEventName : '', evt: Math.ceil(pvpEventUntil),
           cr: (S.crates || []).map(c => [Math.round(c.x), Math.round(c.y)]), zn: S.zone ? [Math.round(S.zone.x), Math.round(S.zone.y), S.zone.r] : null,
-          ps: S.players.map(p => [p.id, Math.round(p.x), Math.round(p.y), Math.max(0, Number.isFinite(p.hp) ? Math.round(p.hp) : 0), p.s.maxHp, p.dead ? 1 : 0, p.name || 'Joueur', p.invuln ? Math.round(p.invuln * 10) / 10 : 0, p.skin || 'cyan', p.weaponSkin || 'steel', p.trailSkin || 'classic']) });
+          ps: S.players.map(p => [p.id, Math.round(p.x), Math.round(p.y), Math.max(0, Number.isFinite(p.hp) ? Math.round(p.hp) : 0), p.s.maxHp, p.dead ? 1 : 0, p.name || 'Joueur', p.invuln ? Math.round(p.invuln * 10) / 10 : 0, p.skin || 'cyan', p.weaponSkin || 'steel', p.trailSkin || "classic", p.floor || 0]) });
       }
     }
     fxUpdate(dt);
@@ -830,6 +881,27 @@
     const sp = (S.dashing > 0 ? 0 : S.s.speed) * evSpeedMult();
     const moved = moveWithWalls(S.px, S.py, dx / len * sp * dt + S.pvx * dt, dy / len * sp * dt + S.pvy * dt, 13);
     S.px = moved[0]; S.py = moved[1];
+    // ---- Escaliers entre les étages ----
+    S.tpCd = Math.max(0, (S.tpCd || 0) - dt);
+    if ((S.tpCd || 0) <= 0) {
+      for (const st of stairsFor(S.mapId + (S.floor ? '#f' + S.floor : ''))) {
+        if (Math.hypot(S.px - st.x, S.py - st.y) < 26) {
+          const newFloor = S.floor + st.dir;
+          if (newFloor < 0 || newFloor >= floorCount(S.mapId)) continue;
+          const target = (stairsFor(S.mapId + (newFloor ? '#f' + newFloor : '')) || []).find(q => q.dir === -st.dir) || { x: S.px, y: S.py };
+          S.floor = newFloor; S.px = target.x; S.py = target.y; S.tpCd = 1.2;
+          S.enemies = []; S.ebullets = []; S.bullets = [];
+          doShake(6, 0.3); sfx.dash();
+          addText(cam.x + W / 2, cam.y + 70, '🪜 ' + (newFloor === 0 ? 'REDESCENDS AU RDC' : 'ÉTAGE ' + (newFloor + 1)), '#a5f3fc', 18);
+          if (S.mp && net.mode === 'guest') send(net.hostConn, { t: 'i', x: S.px, y: S.py, f: S.floor });
+          if (!S.mp && state === 'play') spawnWave(); // nouveau niveau : nouvelle vague plus coriace
+          break;
+        }
+      }
+    }
+    // Viseur du sniper (touche X ou clic droit)
+    S.scoped = (mouse.right || keys.x) && getWeapon().id === 'sniper';
+    S.bloom = Math.max(0, (S.bloom || 0) - dt * 0.08);
     // Munitions / rechargement (armes à distance)
     const w = getWeapon();
     if (w.mag) {
@@ -875,7 +947,7 @@
     netT -= dt;
     if (netT <= 0) {
       netT = 1 / 20;
-      send(net.hostConn, { t: 'i', x: S.px, y: S.py });
+      send(net.hostConn, { t: "i", x: S.px, y: S.py, f: S.floor || 0 });
     }
   }
 
@@ -898,7 +970,7 @@
       S.ebullets = d.eb.map(b => ({ x: b[0], y: b[1] }));
       S.gems = d.gm.map(g => ({ gi: g[0], x: g[1], y: g[2], v: g[3] }));
       S.hearts = d.ht.map(h => ({ hi: h[0], x: h[1], y: h[2], t: 10 }));
-      S.players = d.ps.map(p => ({ id: p[0], x: p[1], y: p[2], hp: p[3], maxHp: p[4], dead: !!p[5], name: p[6] || 'Joueur', invuln: p[7] || 0, skin: p[8] || 'cyan', weaponSkin: p[9] || 'steel', trailSkin: p[10] || 'classic' }));
+      S.players = d.ps.map(p => ({ id: p[0], x: p[1], y: p[2], hp: p[3], maxHp: p[4], dead: !!p[5], name: p[6] || 'Joueur', invuln: p[7] || 0, skin: p[8] || 'cyan', weaponSkin: p[9] || 'steel', trailSkin: p[10] || "classic", floor: p[11] || 0 }));
       // Synchronisation des événements et décor interactif.
       pvpEventName = d.ev || ''; pvpEventUntil = d.evt || 0;
       pvpEventId = (PVP_EVENTS.find(e => e.name === pvpEventName) || {}).id || '';
@@ -952,7 +1024,7 @@
     }
     else if (d.t === 'i') {
       const p = S.players.find(p => p.cid === conn);
-      if (p) { p.x = Math.max(ARENA.x, Math.min(ARENA.x + ARENA.w, d.x)); p.y = Math.max(ARENA.y, Math.min(ARENA.y + ARENA.h, d.y)); }
+      if (p) { p.x = Math.max(ARENA.x, Math.min(ARENA.x + ARENA.w, d.x)); p.y = Math.max(ARENA.y, Math.min(ARENA.y + ARENA.h, d.y)); p.floor = Number.isFinite(d.f) ? d.f : (p.floor || 0); }
     }
     else if (d.t === 's') {
       const p = S.players.find(p => p.cid === conn);
@@ -1148,6 +1220,14 @@
     const cx=ARENA.x+ARENA.w/2, cy=ARENA.y+ARENA.h/2; g.fillStyle=mapStyle.grass[2];g.fillRect(cx-26,cy-23,52,48);g.fillStyle=mapStyle.wall;g.fillRect(cx-18,cy-30,36,39);g.fillStyle='#a5a18a';g.fillRect(cx-11,cy-35,22,10);g.fillStyle='#4b574e';g.fillRect(cx-11,cy-20,22,5);g.fillRect(cx-6,cy-10,12,17);
     // Torches murales.
     for(const x of [ARENA.x+90, W/2, ARENA.x+ARENA.w-90]){g.fillStyle='#e7b65c';g.fillRect(x-2,ARENA.y-9,4,8);g.fillStyle='#f9d56e';g.fillRect(x-3,ARENA.y-15,6,6);}
+    // Les étages profonds sont plus sombres, avec leur numéro.
+    if (mapId.includes('#f')) {
+      const f = parseInt(mapId.split('#f')[1], 10) || 0;
+      g.fillStyle = 'rgba(2,6,23,' + Math.min(.5, f * .17) + ')';
+      g.fillRect(-20, -20, ARENA.w + 40, ARENA.h + 40);
+      g.font = 'bold 22px monospace'; g.fillStyle = 'rgba(226,232,240,.8)'; g.textAlign = 'left';
+      g.fillText('ÉTAGE ' + (f + 1), 24, 42);
+    }
     BG_CACHE[mapId] = bg;
     return bg;
   }
@@ -1188,7 +1268,23 @@
     updateCam();
     ctx.translate(-cam.x, -cam.y);
     const mapStyle = MAPS.find(m => m.id === (S?.mapId || selectedMapId)) || MAPS[0];
-    ctx.drawImage(getBackground(mapStyle.id), -20, -20);
+    ctx.drawImage(getBackground(mapStyle.id + floorSuffix()), -20, -20);
+    // Escaliers entre étages (trappe + échelle + flèche).
+    if (S) for (const st of stairsFor(S.mapId + floorSuffix())) {
+      ctx.save(); ctx.translate(st.x, st.y);
+      ctx.fillStyle = '#3f2d1d'; ctx.fillRect(-22, -22, 44, 44);
+      ctx.fillStyle = '#5a3f28'; ctx.fillRect(-19, -19, 38, 38);
+      ctx.strokeStyle = '#c9a26a'; ctx.lineWidth = 3;
+      for (let i = -14; i <= 14; i += 7) { ctx.beginPath(); ctx.moveTo(-14, i); ctx.lineTo(14, i); ctx.stroke(); }
+      ctx.fillStyle = st.dir > 0 ? '#a3e635' : '#fbbf24';
+      ctx.beginPath();
+      if (st.dir > 0) { ctx.moveTo(0, -30); ctx.lineTo(-8, -20); ctx.lineTo(8, -20); }
+      else { ctx.moveTo(0, 30); ctx.lineTo(-8, 20); ctx.lineTo(8, 20); }
+      ctx.fill();
+      ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(st.dir > 0 ? 'ÉTAGE ' + ((S.floor || 0) + 2) : (S.floor > 1 ? 'ÉTAGE ' + S.floor : 'RDC'), 0, 34);
+      ctx.restore();
+    }
     if (!S) { ctx.restore(); return; }
 
     for (const gem of S.gems) {
@@ -1226,7 +1322,7 @@
     // Joueurs (multi)
     if (S.mp) {
       for (const p of S.players) {
-        if (p.dead) continue;
+        if (p.dead || ((p.floor || 0) !== (S.floor || 0) && p.id !== (S.localPid || 'me'))) continue; // pas la même étage → invisible
         const isMe = p.id === (S.localPid || 'me');
         const skin = isMe ? getSkin() : SKINS[0];
         const otherSkin = getSkin(p.skin || 'cyan');
@@ -1314,6 +1410,22 @@
       ctx.restore();
     }
     // ---- Minimap ----
+    // Viseur du sniper : vignette + réticule.
+    if (S && S.scoped) {
+      ctx.save();
+      const lx = S.px - cam.x, ly = S.py - cam.y;
+      const grad = ctx.createRadialGradient(lx, ly, 90, lx, ly, Math.max(W, H) * 0.75);
+      grad.addColorStop(0, 'rgba(2,6,23,0)'); grad.addColorStop(1, 'rgba(2,6,23,.66)');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(248,113,113,.85)'; ctx.lineWidth = 1.5;
+      const mxx = mouse.x, myy = mouse.y;
+      ctx.beginPath(); ctx.arc(mxx, myy, 14, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mxx - 22, myy); ctx.lineTo(mxx - 6, myy); ctx.moveTo(mxx + 6, myy); ctx.lineTo(mxx + 22, myy);
+      ctx.moveTo(mxx, myy - 22); ctx.lineTo(mxx, myy - 6); ctx.moveTo(mxx, myy + 6); ctx.lineTo(mxx, myy + 22); ctx.stroke();
+      ctx.font = 'bold 10px monospace'; ctx.fillStyle = '#fca5a5'; ctx.textAlign = 'left';
+      ctx.fillText('🎯 VISEUR — tir parfait ×1.5 (X ou clic droit)', 14, H - 14);
+      ctx.restore();
+    }
     drawMinimap();
   }
 
@@ -1325,7 +1437,7 @@
     ctx.strokeStyle = 'rgba(125,155,205,.4)'; ctx.lineWidth = 1; ctx.strokeRect(mx, my, mw, mh);
     const sx = mw / ARENA.w, sy = mh / ARENA.h;
     ctx.fillStyle = 'rgba(148,163,184,.5)';
-    for (const w of wallsFor(S ? S.mapId : selectedMapId)) ctx.fillRect(mx + w.x * sx, my + w.y * sy, Math.max(1, w.w * sx), Math.max(1, w.h * sy));
+    for (const w of wallsFor((S ? S.mapId : selectedMapId) + floorSuffix())) ctx.fillRect(mx + w.x * sx, my + w.y * sy, Math.max(1, w.w * sx), Math.max(1, w.h * sy));
     if (S) {
       ctx.fillStyle = '#fbbf24';
       for (const g of S.gems) ctx.fillRect(mx + g.x * sx - 1, my + g.y * sy - 1, 2, 2);
@@ -1341,7 +1453,7 @@
       if (!S.mp) { ctx.fillStyle = '#22d3ee'; ctx.fillRect(mx + S.px * sx - 2, my + S.py * sy - 2, 4, 4); }
     }
     ctx.font = '9px monospace'; ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'left';
-    ctx.fillText('CARTE : ' + ((MAPS.find(m => m.id === (S ? S.mapId : selectedMapId)) || MAPS[0]).name || ''), mx + 4, my + mh - 4);
+    ctx.fillText('CARTE : ' + ((MAPS.find(m => m.id === ((S ? S.mapId : selectedMapId).split('#')[0])) || MAPS[0]).name || '') + ' • Étage ' + (((S && S.floor) || 0) + 1), mx + 4, my + mh - 4);
     ctx.restore();
   }
 
@@ -1755,7 +1867,9 @@
   });
   addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
   cv.addEventListener('mousemove', e => { const r = cv.getBoundingClientRect(); mouse.x = (e.clientX - r.left) * W / r.width; mouse.y = (e.clientY - r.top) * H / r.height; });
-  cv.addEventListener('mousedown', () => mouse.down = true);
+  cv.addEventListener("mousedown", e => { if (e.button === 2) mouse.right = true; else mouse.down = true; });
+  cv.addEventListener("contextmenu", e => e.preventDefault());
+  addEventListener("mouseup", e => { mouse.down = false; if (e.button === 2) mouse.right = false; });
   addEventListener('mouseup', () => mouse.down = false);
 
   refreshMenu();
