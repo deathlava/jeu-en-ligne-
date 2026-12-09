@@ -12,10 +12,19 @@
   #game { display: block; width: min(100vw, 160vh); height: auto; max-height: 100vh; margin: 0 auto; background: #111827; cursor: crosshair; image-rendering: pixelated; image-rendering: crisp-edges; }
   .overlay {
     position: fixed; inset: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 14px;
+    align-items: center; justify-content: flex-start; gap: 14px;
     background: rgba(8, 13, 24, .94);
     z-index: 10; text-align: center; padding: 20px;
+    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin; scrollbar-color: #facc15 #1b2334;
   }
+  .overlay > :first-child { margin-top: auto; }
+  .overlay > :last-child { margin-bottom: auto; }
+  /* Barre de défilement visible et jolie partout (sans F11) */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: #1b2334; border-radius: 8px; }
+  ::-webkit-scrollbar-thumb { background: linear-gradient(#facc15, #f59e0b); border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: #fde68a; }
   .hidden { display: none; }
   h1 {
     font-size: 42px; font-weight: 900; letter-spacing: 3px;
@@ -378,4 +387,4 @@
 })();
 </script>
 
-<script src="game.js?v=11"></script>
+<script src="game.js?v=12"></script>
