@@ -225,6 +225,7 @@
   const DEFAULT_SAVE = {
     metaLvl: 1, xp: 0, xpNext: 20, perks: {}, runs: 0, bestWave: 0, totalKills: 0, gold: 0, shop: {}, unlockedWeapons: ['knife'], equippedWeapon: 'knife', unlockedSkins: ['cyan'], equippedSkin: 'cyan', unlockedWeaponSkins: ['steel'], equippedWeaponSkin: 'steel', unlockedTrailSkins: ['classic'], equippedTrailSkin: 'classic', abuseLog: [], adminPass: 'admin123',
     gems: 0, purchaseLog: [], daily: null, weekly: null, history: [], unlockedLegendary: [], equippedGunfx: 'classic',
+    dailyReward: { last: null, streak: 0 },
     base: { maxHp: 100, dmg: 10, fireCd: 0.35, speed: 220, shots: 1, pierce: 1, regen: 0, magnet: 90 }
   };
   function loadSave() {
@@ -245,6 +246,7 @@
       equippedTrailSkin: stored.equippedTrailSkin || 'classic',
       abuseLog: Array.isArray(stored.abuseLog) ? stored.abuseLog : [],
       gems: Number.isFinite(stored.gems) ? stored.gems : 0,
+      dailyReward: (stored.dailyReward && typeof stored.dailyReward === 'object') ? { last: stored.dailyReward.last || null, streak: stored.dailyReward.streak || 0 } : { last: null, streak: 0 },
       purchaseLog: Array.isArray(stored.purchaseLog) ? stored.purchaseLog.slice(0, 30) : [],
       daily: stored.daily || null, weekly: stored.weekly || null,
       history: Array.isArray(stored.history) ? stored.history.slice(0, 10) : [],
@@ -1774,6 +1776,13 @@
       `Meilleure vague : <b>${save.bestWave}</b> • Parties : ${save.runs} • Éliminations : ${save.totalKills}<br>` +
       `Arme : ${getWeapon().name} • Skin : ${getSkin().name}<br>` +
       `Défis du jour : ${dDone}/${DAILY_CHALLENGES.length} ✅ • Défis de la semaine : ${wDone}/${WEEKLY_CHALLENGES.length} ✅` + hist;
+    // Bouton récompense quotidienne
+    const db = document.getElementById('btn-daily');
+    if (db) {
+      const info = dailyRewardInfo();
+      if (info.claimable) { db.classList.remove('hidden'); db.textContent = `🎁 Récompense du jour (série ${info.streak}) : +${info.gold} or${info.gems ? ' +' + info.gems + ' 💎' : ''} — CLIQUER`; }
+      else { db.textContent = `🎁 Récompense réclamée ✔ — série de ${info.streak} jour(s), reviens demain`; }
+    }
   }
 
   function backToMenu() {
@@ -1898,6 +1907,28 @@
   document.getElementById('btn-shop-close').onclick = () => { clearInterval(window.__shopTimer); document.getElementById('shop').classList.add('hidden'); refreshMenu(); };
   const invBtn = document.getElementById('btn-inventory');
   if (invBtn) invBtn.onclick = openInventory;
+  // ---- Récompense quotidienne : à réclamer chaque jour, série bonus ----
+  function dailyRewardInfo() {
+    const today = dayKey();
+    const last = save.dailyReward ? save.dailyReward.last : null;
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const claimable = last !== today;
+    const streak = claimable ? (last === yesterday ? ((save.dailyReward && save.dailyReward.streak) || 0) + 1 : 1) : ((save.dailyReward && save.dailyReward.streak) || 0);
+    return { claimable, streak, gold: 100 + 50 * Math.min(streak, 7), gems: streak % 3 === 0 ? 2 + Math.floor(streak / 3) : 0 };
+  }
+  function claimDailyReward() {
+    const info = dailyRewardInfo();
+    if (!info.claimable) return;
+    save.dailyReward = { last: dayKey(), streak: info.streak };
+    save.gold += info.gold;
+    if (info.gems) save.gems = (save.gems || 0) + info.gems;
+    persist();
+    sfx.buy();
+    alert(`🎁 Récompense jour ${info.streak} !\n+${info.gold} or${info.gems ? `  •  +${info.gems} gemmes` : ''}\nReviens demain pour garder ta série !`);
+    refreshMenu();
+  }
+  const dailyBtn = document.getElementById('btn-daily');
+  if (dailyBtn) dailyBtn.onclick = () => { if (dailyRewardInfo().claimable) claimDailyReward(); };
   const invClose = document.getElementById('btn-inv-close');
   if (invClose) invClose.onclick = () => document.getElementById('inventory').classList.add('hidden');
   document.getElementById('btn-resume').onclick = () => { paused = false; document.getElementById('pause').classList.add('hidden'); };
