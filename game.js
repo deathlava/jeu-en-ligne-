@@ -83,7 +83,7 @@
   };
   function loadSave() {
     let stored = {};
-    try { stored = JSON.parse(localStorage.getItem('arenaWarrior') || '{}') || {}; }
+    try { stored = JSON.parse(localStorage.getItem(window.awSaveKey || 'arenaWarrior') || '{}') || {}; }
     catch (err) { console.warn('Sauvegarde illisible : retour aux valeurs par défaut.', err); }
     return {
       ...JSON.parse(JSON.stringify(DEFAULT_SAVE)), ...stored,
@@ -100,7 +100,7 @@
   let save = loadSave();
   if (!save.unlockedWeapons.includes(save.equippedWeapon)) save.equippedWeapon = 'knife';
   if (!save.unlockedSkins.includes(save.equippedSkin)) save.equippedSkin = 'cyan';
-  const persist = () => { try { localStorage.setItem('arenaWarrior', JSON.stringify(save)); } catch (err) { console.warn('Impossible de sauvegarder la progression.', err); } };
+  const persist = () => { try { localStorage.setItem(window.awSaveKey || 'arenaWarrior', JSON.stringify(save)); } catch (err) { console.warn('Impossible de sauvegarder la progression.', err); } };
 
   // ---- Réseau (PeerJS) ----
   const PREFIX = 'arene-warrior-v1-';
@@ -961,6 +961,7 @@
 
   // ---- UI ----
   function refreshMenu() {
+    if (window.awRefreshAccount) window.awRefreshAccount();
     document.getElementById('profile-stats').innerHTML =
       `Niveau d'arène : <b>${save.metaLvl}</b> • XP : ${save.xp}/${save.xpNext} • Or : <b>${save.gold} 💰</b><br>` +
       `Meilleure vague : <b>${save.bestWave}</b> • Parties : ${save.runs} • Éliminations : ${save.totalKills}` +
@@ -974,15 +975,15 @@
     document.getElementById('menu').classList.remove('hidden');
   }
 
-  document.getElementById('btn-play').onclick = () => { startRun(); };
-  document.getElementById('btn-host').onclick = hostGame;
+  document.getElementById('btn-play').onclick = () => { if (!window.awRequireLogin || window.awRequireLogin()) startRun(); };
+  document.getElementById('btn-host').onclick = () => { if (!window.awRequireLogin || window.awRequireLogin()) hostGame(); };
   const mapSelect = document.getElementById('host-map');
   if (mapSelect) {
     mapSelect.innerHTML = MAPS.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
     for (const opt of mapSelect.options) opt.selected = opt.value === selectedMapId;
     mapSelect.onchange = () => { const picked = Array.from(mapSelect.selectedOptions); if (picked.length) selectedMapId = picked[0].value; };
   }
-  document.getElementById('btn-join').onclick = () => joinGame(document.getElementById('join-code').value);
+  document.getElementById('btn-join').onclick = () => { if (!window.awRequireLogin || window.awRequireLogin()) joinGame(document.getElementById('join-code').value); };
   document.getElementById('join-code').addEventListener('keydown', e => { if (e.key === 'Enter') joinGame(e.target.value); });
   document.getElementById('btn-lobby-back').onclick = () => {
     document.getElementById('lobby').classList.add('hidden');
@@ -1019,7 +1020,7 @@
   document.getElementById('btn-retry').onclick = () => { document.getElementById('gameover').classList.add('hidden'); startRun(); };
   document.getElementById('btn-menu').onclick = backToMenu;
   document.getElementById('btn-reset').onclick = () => {
-    localStorage.removeItem('arenaWarrior');
+    localStorage.removeItem(window.awSaveKey || 'arenaWarrior');
     save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
     refreshMenu();
   };

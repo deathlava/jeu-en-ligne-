@@ -31,3 +31,12 @@ Le multijoueur utilise PeerJS et nécessite une connexion Internet. Le ZIP ne pu
 - L'hôte peut sélectionner plusieurs cartes dans le salon (Ctrl-clic), puis une carte est choisie aléatoirement au lancement de chaque match.
 - Ajout d'un événement temporaire de survitesse annoncé à l'hôte pendant les matchs PvP.
 - Le PvP reste sans ennemis PvE. Les armes et skins de la boutique restent séparés des statistiques.
+
+
+COMPTE LOCAL ET SAUVEGARDES (VERSION ACTUELLE)
+- Création d'un compte local avec pseudo, adresse e-mail et mot de passe.
+- Connexion et option « Se souvenir de moi ».
+- Les sauvegardes de progression sont séparées par compte sur ce navigateur.
+- Le mot de passe est stocké sous forme d'empreinte SHA-256 locale, pas en clair.
+- Export et import manuels de la progression en fichier JSON pour changer d'ordinateur.
+- Limites importantes : aucun serveur ni base de données n'est inclus. Le compte n'existe que dans ce navigateur ; effacer ses données peut faire perdre les comptes et sauvegardes locales. L'adresse e-mail n'est pas vérifiée et la réinitialisation du mot de passe par e-mail n'est pas disponible. Les profils publics, amis et classements mondiaux/entre amis ne peuvent pas fonctionner sans backend en ligne. Ne réutilise pas un mot de passe important sur cette version locale.

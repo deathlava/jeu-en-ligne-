@@ -171,4 +171,136 @@
   </div>
 </div>
 
+
+<div id="account-layer" style="position:fixed;inset:0;z-index:1000;background:rgba(3,7,18,.97);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;">
+  <div style="width:min(440px,100%);background:#111b2d;border:1px solid #3b82f6;border-radius:16px;padding:22px;color:#e5e7eb;box-shadow:0 20px 70px #000;">
+    <h2 style="margin-top:0;color:#67e8f9;">ARÈNE WARRIOR — COMPTE LOCAL</h2>
+    <p style="color:#cbd5e1;font-size:13px;">Crée un profil pour séparer ta progression sur ce navigateur. Ce compte n'est pas un compte Internet et ne synchronise pas les appareils.</p>
+    <div style="display:flex;gap:8px;margin:12px 0;">
+      <button id="aw-tab-register" type="button">Créer un compte</button>
+      <button id="aw-tab-login" type="button" class="ghost">Se connecter</button>
+    </div>
+    <label for="aw-username">Pseudo</label>
+    <input id="aw-username" maxlength="20" autocomplete="username" placeholder="Ton pseudo" style="display:block;width:100%;margin:6px 0 12px;box-sizing:border-box;letter-spacing:0;text-transform:none;">
+    <label for="aw-email">Adresse e-mail</label>
+    <input id="aw-email" type="email" autocomplete="email" placeholder="nom@exemple.fr" style="display:block;width:100%;margin:6px 0 12px;box-sizing:border-box;letter-spacing:0;text-transform:none;">
+    <label for="aw-password">Mot de passe</label>
+    <input id="aw-password" type="password" autocomplete="current-password" placeholder="8 caractères minimum" style="display:block;width:100%;margin:6px 0 12px;box-sizing:border-box;letter-spacing:0;text-transform:none;">
+    <label id="aw-remember-label" style="display:flex;align-items:center;gap:8px;margin:10px 0;"><input id="aw-remember" type="checkbox" checked style="width:auto;"> Se souvenir de moi sur ce navigateur</label>
+    <button id="aw-submit" type="button" style="width:100%;">Créer mon compte</button>
+    <p id="aw-message" role="status" style="min-height:22px;color:#fbbf24;font-size:13px;"></p>
+    <p style="font-size:11px;color:#94a3b8;">Important : les identifiants sont enregistrés uniquement dans le stockage local du navigateur. La récupération par e-mail, les amis, les profils publics et les classements en ligne nécessitent un serveur et ne sont pas actifs dans cette version.</p>
+  </div>
+</div>
+<div id="aw-account-tools" style="position:fixed;z-index:20;right:14px;bottom:14px;background:rgba(10,18,32,.94);border:1px solid rgba(125,155,205,.35);border-radius:12px;padding:10px;display:none;color:#e2e8f0;font-size:12px;max-width:min(360px,calc(100vw - 28px));">
+  <div id="aw-account-label" style="margin-bottom:8px;font-weight:bold;"></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;">
+    <button id="aw-export" type="button">Exporter sauvegarde</button>
+    <button id="aw-import-button" type="button" class="ghost">Importer sauvegarde</button>
+    <button id="aw-logout" type="button" class="ghost">Déconnexion</button>
+    <input id="aw-import-file" type="file" accept="application/json,.json" style="display:none;">
+  </div>
+</div>
+<script>
+(() => {
+  const ACCOUNT_KEY='awLocalAccountsV1', SESSION_KEY='awLocalSessionV1';
+  const $=id=>document.getElementById(id);
+  let mode='register', current=null;
+  const readAccounts=()=>{try{return JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'{}')}catch(e){return {}}};
+  const writeAccounts=a=>localStorage.setItem(ACCOUNT_KEY,JSON.stringify(a));
+  const norm=s=>String(s||'').trim().toLowerCase();
+  const hash=async s=>{
+    if(!crypto.subtle) throw new Error('Le navigateur ne permet pas le chiffrement local. Ouvre le jeu via localhost ou un navigateur récent.');
+    const bytes=new TextEncoder().encode(s);
+    const digest=await crypto.subtle.digest('SHA-256',bytes);
+    return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
+  };
+  const msg=t=>$('aw-message').textContent=t;
+  function setMode(m){
+    mode=m;
+    $('aw-tab-register').classList.toggle('ghost',m!=='register');
+    $('aw-tab-login').classList.toggle('ghost',m!=='login');
+    $('aw-submit').textContent=m==='register'?'Créer mon compte':'Se connecter';
+    $('aw-username').style.display=m==='register'?'block':'none';
+    $('aw-remember-label').style.display='flex';
+    $('aw-password').autocomplete=m==='register'?'new-password':'current-password';
+    msg('');
+  }
+  function showAccount(){
+    $('account-layer').style.display='flex';
+    $('aw-account-tools').style.display='none';
+  }
+  function enterAccount(account){
+    current=account;
+    window.awSaveKey='arenaWarrior_'+account.id;
+    $('account-layer').style.display='none';
+    $('aw-account-tools').style.display='block';
+    $('aw-account-label').textContent='Connecté : '+account.username+' · '+account.email;
+    if(window.awRefreshAccount) window.awRefreshAccount();
+  }
+  function sessionAccount(){
+    try{
+      const s=JSON.parse(localStorage.getItem(SESSION_KEY)||sessionStorage.getItem(SESSION_KEY)||'null');
+      if(!s||!s.id) return null;
+      const a=readAccounts()[s.id];
+      return a?{id:s.id,username:a.username,email:a.email}:null;
+    }catch(e){return null}
+  }
+  $('aw-tab-register').onclick=()=>setMode('register');
+  $('aw-tab-login').onclick=()=>setMode('login');
+  $('aw-submit').onclick=async()=>{
+    const username=$('aw-username').value.trim(), email=norm($('aw-email').value), password=$('aw-password').value;
+    if(!email||!email.includes('@')) return msg('Entre une adresse e-mail valide.');
+    if(password.length<8) return msg('Le mot de passe doit contenir au moins 8 caractères.');
+    try{
+      const accounts=readAccounts();
+      if(mode==='register'){
+        if(username.length<3) return msg('Le pseudo doit contenir au moins 3 caractères.');
+        if(Object.values(accounts).some(a=>norm(a.email)===email)) return msg('Cette adresse e-mail possède déjà un compte sur ce navigateur.');
+        const id='u_'+(await hash(email)).slice(0,20);
+        if(accounts[id]) return msg('Ce compte existe déjà.');
+        accounts[id]={username,email,passwordHash:await hash(password),createdAt:new Date().toISOString()};
+        writeAccounts(accounts);
+        if($('aw-remember').checked) localStorage.setItem(SESSION_KEY,JSON.stringify({id})); else sessionStorage.setItem(SESSION_KEY,JSON.stringify({id}));
+        location.reload();
+      }else{
+        const found=Object.entries(accounts).find(([id,a])=>norm(a.email)===email);
+        if(!found || found[1].passwordHash!==await hash(password)) return msg('Adresse e-mail ou mot de passe incorrect.');
+        const [id,a]=found;
+        if($('aw-remember').checked) localStorage.setItem(SESSION_KEY,JSON.stringify({id}));
+        else localStorage.removeItem(SESSION_KEY);
+        enterAccount({id,username:a.username,email:a.email});
+      }
+    }catch(e){msg(e.message||'Impossible de créer le compte.');}
+  };
+  $('aw-logout').onclick=()=>{localStorage.removeItem(SESSION_KEY);sessionStorage.removeItem(SESSION_KEY);current=null;window.awSaveKey='arenaWarrior';showAccount();setMode('login');};
+  $('aw-export').onclick=()=>{
+    if(!current)return;
+    const raw=localStorage.getItem(window.awSaveKey)||'{}';
+    let parsed;try{parsed=JSON.parse(raw)}catch(e){return alert('Sauvegarde illisible.');}
+    const blob=new Blob([JSON.stringify({format:'arena-warrior-save-v1',username:current.username,save:parsed},null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='arena-warrior-'+current.username+'-sauvegarde.json';a.click();URL.revokeObjectURL(url);
+  };
+  $('aw-import-button').onclick=()=>$('aw-import-file').click();
+  $('aw-import-file').onchange=async e=>{
+    const f=e.target.files&&e.target.files[0];if(!f||!current)return;
+    try{
+      const data=JSON.parse(await f.text());
+      if(data.format!=='arena-warrior-save-v1'||!data.save||typeof data.save!=='object') throw new Error('Fichier de sauvegarde non reconnu.');
+      if(!confirm('Importer cette sauvegarde et remplacer la progression actuelle de ce compte ?'))return;
+      localStorage.setItem(window.awSaveKey,JSON.stringify(data.save));
+      alert('Sauvegarde importée. Recharge le jeu pour appliquer toute la progression.');
+    }catch(err){alert(err.message||'Import impossible.');}
+    e.target.value='';
+  };
+  window.awRequireLogin=()=>!!current;
+  window.awRefreshAccount=()=>{if(current)$('aw-account-label').textContent='Connecté : '+current.username+' · '+current.email;};
+  window.awSaveKey='arenaWarrior';
+  const session=sessionAccount();
+  if(session) enterAccount(session); else showAccount();
+  setMode('register');
+})();
+</script>
+
 <script src="game.js"></script>
