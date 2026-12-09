@@ -931,8 +931,8 @@
     document.getElementById('xp').style.width = (S.xp / S.xpNext * 100) + '%';
     document.getElementById('wave-txt').textContent = S.mp ? 'PvP' : S.wave;
     const modeEl = document.getElementById('hud-mode'); if (modeEl) modeEl.textContent = S.mp ? 'DUEL PvP' : 'SURVIE';
-    const modeRow = document.getElementById('wave-txt')?.parentElement; if (modeRow && modeRow.children[0]) modeRow.children[0].firstChild.textContent = S.mp ? '⚔ Mode ' : '🌊 Vague ';
-    if (modeRow && modeRow.children[1]) modeRow.children[1].firstChild.textContent = S.mp ? 'Joueurs ' : 'Ennemis ';
+    const modeRow = document.getElementById('wave-txt')?.closest('.hud-row'); if (modeRow && modeRow.children[0] && modeRow.children[0].firstChild) modeRow.children[0].firstChild.textContent = S.mp ? '⚔ Mode ' : '🌊 Vague ';
+    if (modeRow && modeRow.children[1] && modeRow.children[1].firstChild) modeRow.children[1].firstChild.textContent = S.mp ? 'Joueurs ' : 'Ennemis ';
     document.getElementById('en-txt').textContent = S.mp ? S.players.filter(p => !p.dead).length : S.enemies.length;
     document.getElementById('gold-txt').textContent = S.gold;
     const gemEl = document.getElementById('gem-txt'); if (gemEl) gemEl.textContent = save.gems || 0;
