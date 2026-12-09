@@ -80,13 +80,14 @@
   </div>
   <div class="hud-section hud-row"><span>🌊 Vague <strong id="wave-txt">1</strong></span><span>Ennemis <strong id="en-txt">0</strong></span></div>
   <div class="hud-row"><span>💰 Or</span><strong id="gold-txt">0</strong></div>
+  <div class="hud-row"><span>💎 Gemmes</span><strong id="gem-txt">0</strong></div>
   <div class="hud-section">
     <div class="hud-label"><span>💨 Dash</span><strong id="dash-txt">PRÊT</strong></div>
     <div id="dash-wrap"><div id="dash" style="width:100%;"></div></div>
   </div>
   <div id="perk-txt"></div>
   <div id="players-list" class="hidden"></div>
-  <div id="hud-hint">ZQSD : bouger · Flèches : viser · Espace : tirer · Maj : dash · M : son · Échap : pause</div>
+  <div id="hud-hint">ZQSD : bouger · Flèches/souris : viser · Espace : tirer · Maj : dash · R : recharger · M : son · Échap : pause</div>
 </div>
 
 <div id="net-info"></div>
@@ -105,6 +106,7 @@
   </div>
   <p class="stats" id="net-status"></p>
   <button class="ghost" id="btn-shop">🛒 Boutique</button>
+  <button class="ghost" id="btn-inventory">🎒 Inventaire</button>
   <button class="ghost" id="btn-reset">Réinitialiser ma progression</button>
 </div>
 
@@ -116,6 +118,8 @@
   <label for="host-map" style="color:#cbd5e1;font-weight:bold;">Choisir la carte pour le match :</label>
   <select id="host-map" multiple size="6" style="background:#1b2334;color:#fff;border:2px solid #64748b;padding:10px;font:inherit;min-width:260px;"></select>
   <p class="stats">Sélectionne une ou plusieurs cartes (Ctrl-clic pour en choisir plusieurs). Une carte sera tirée au sort à chaque match.</p>
+  <canvas id="map-preview" width="240" height="160" style="border:2px solid #64748b;border-radius:10px;image-rendering:pixelated;"></canvas>
+  <p class="stats" id="map-desc"></p>
   <button id="btn-start-mp">LANCER LA PARTIE</button>
   <button class="ghost" id="btn-lobby-back">Annuler</button>
 </div>
@@ -142,9 +146,16 @@
 
 <div id="shop" class="overlay hidden">
   <h2>🛒 BOUTIQUE</h2>
-  <p>Or : <b id="shop-gold" style="color:#fbbf24;">0</b> — achète des armes, des tenues de personnage, des apparences d’armes et des effets de tir. Ces cosmétiques ne donnent aucun bonus. Le couteau et les apparences de base sont offerts.</p>
+  <p>Or : <b id="shop-gold" style="color:#fbbf24;">0</b> · Gemmes : <b id="shop-gems" style="color:#67e8f9;">0</b> — la sélection du haut change toutes les 12 h. Les objets légendaires s’achètent avec des gemmes (gagnées en jouant : boss, caisses, défis, victoires PvP).</p>
   <div class="upg" id="shop-list"></div>
   <button class="ghost" id="btn-shop-close">Fermer</button>
+</div>
+
+<div id="inventory" class="overlay hidden">
+  <h2>🎒 INVENTAIRE</h2>
+  <div id="inv-tabs" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;"></div>
+  <div class="upg" id="inv-list"></div>
+  <button class="ghost" id="btn-inv-close">Fermer</button>
 </div>
 
 <div id="admin" class="overlay hidden">
@@ -158,6 +169,7 @@
     <p style="color:#f87171;">⚠️ Mode admin actif — toutes les actions sont journalisées.</p>
     <div class="upg">
       <div class="card" data-admin="gold"><b>💰 +1000 or</b><span>Ajoute 1000 pièces</span></div>
+      <div class="card" data-admin="gems"><b>💎 +10 gemmes</b><span>Ajoute 10 gemmes</span></div>
       <div class="card" data-admin="killall"><b>☠️ Tout tuer</b><span>Élimine tous les ennemis</span></div>
       <div class="card" data-admin="skip"><b>⏭️ Vague suivante</b><span>Termine la vague en cours</span></div>
       <div class="card" data-admin="inv"><b>🛡️ Invincible</b><span>Active/désactive l'invincibilité</span></div>
