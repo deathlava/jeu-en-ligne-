@@ -7,7 +7,70 @@
   ctx.imageSmoothingEnabled = false;
   ctx.scale(0.5, 0.5);
   const W = 960, H = 600;
-  const ARENA = { x: 30, y: 30, w: W - 60, h: H - 60 };
+  const ARENA = { x: 0, y: 0, w: 2400, h: 1600 };
+  // ---- Grandes cartes : murs, collisions, caméra ----
+  function seededRng(seedStr) {
+    let h = 2166136261;
+    for (const ch of seedStr) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    return function () { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; };
+  }
+  const WALL_CACHE = {};
+  function wallsFor(mapId) {
+    if (WALL_CACHE[mapId]) return WALL_CACHE[mapId];
+    const rng = seededRng('aw-' + mapId);
+    const walls = [];
+    const T = 26;
+    walls.push({ x: -T, y: -T, w: ARENA.w + 2 * T, h: T }, { x: -T, y: ARENA.h, w: ARENA.w + 2 * T, h: T },
+               { x: -T, y: 0, w: T, h: ARENA.h }, { x: ARENA.w, y: 0, w: T, h: ARENA.h });
+    const cx = ARENA.w / 2, cy = ARENA.h / 2;
+    const clear = (x, y, w, h) => !(x < cx + 220 && x + w > cx - 220 && y < cy + 220 && y + h > cy - 220);
+    for (let i = 0; i < 26; i++) {
+      const w = 140 + Math.floor(rng() * 340), h = 40 + Math.floor(rng() * 200);
+      const x = 90 + rng() * (ARENA.w - 260 - w), y = 90 + rng() * (ARENA.h - 260 - h);
+      if (!clear(x, y, w, h)) continue;
+      if (rng() < 0.5) {
+        const gap = 92, gy = y + Math.floor(rng() * Math.max(1, h - gap));
+        if (rng() < 0.5) { walls.push({ x, y, w, h: gy - y }, { x, y: gy + gap, w, h: y + h - gy - gap }); }
+        else { const gx = x + Math.floor(rng() * Math.max(1, w - gap)); walls.push({ x, y, w: gx - x, h }, { x: gx + gap, y, w: x + w - gx - gap, h }); }
+      } else walls.push({ x, y, w, h });
+    }
+    for (let i = 0; i < 22; i++) {
+      const s = 44 + Math.floor(rng() * 40);
+      const x = 120 + rng() * (ARENA.w - 300), y = 120 + rng() * (ARENA.h - 300);
+      if (clear(x, y, s, s)) walls.push({ x, y, w: s, h: s, col: true });
+    }
+    WALL_CACHE[mapId] = walls;
+    return walls;
+  }
+  function wallAt(x, y, r = 14) {
+    for (const w of wallsFor(S ? S.mapId : selectedMapId)) {
+      if (x + r > w.x && x - r < w.x + w.w && y + r > w.y && y - r < w.y + w.h) return w;
+    }
+    return null;
+  }
+  function bulletHitsWall(x, y) { return wallAt(x, y, 4); }
+  function moveWithWalls(x, y, dx, dy, r) {
+    let nx = Math.max(ARENA.x + r, Math.min(ARENA.x + ARENA.w - r, x + dx));
+    if (wallAt(nx, y, r)) nx = x;
+    let ny = Math.max(ARENA.y + r, Math.min(ARENA.y + ARENA.h - r, y + dy));
+    if (wallAt(nx, ny, r)) ny = y;
+    return [nx, ny];
+  }
+  function spawnPoint(minDist = 0) {
+    for (let i = 0; i < 200; i++) {
+      const x = 140 + Math.random() * (ARENA.w - 280), y = 140 + Math.random() * (ARENA.h - 280);
+      if (wallAt(x, y, 26)) continue;
+      if (minDist && S && S.players && S.players.some(p => !p.dead && Math.hypot(p.x - x, p.y - y) < minDist)) continue;
+      return { x, y };
+    }
+    return { x: ARENA.w / 2, y: ARENA.h / 2 };
+  }
+  const cam = { x: 0, y: 0 };
+  function updateCam() {
+    if (!S) { cam.x = (ARENA.w - W) / 2; cam.y = (ARENA.h - H) / 2; return; }
+    cam.x = Math.max(0, Math.min(ARENA.w - W, S.px - W / 2));
+    cam.y = Math.max(0, Math.min(ARENA.h - H, S.py - H / 2));
+  }
 
   const PERKS = [
     { id: 'dmg',  name: '⚔️ Dégâts +',    desc: 'Tes tirs font +25% de dégâts', apply: s => s.dmg *= 1.25 },
@@ -22,9 +85,22 @@
   ];
 
   const WEAPONS = [
-    { id: 'knife', name: 'Couteau', desc: 'Arme de départ • attaque au corps à corps', cost: 0, damage: 28, speed: 0, life: .18, fireCd: .42, kind: 'melee' },
-    { id: 'pistol', name: 'Pistolet', desc: 'Arme équilibrée • cadence régulière', cost: 120, damage: 14, speed: 650, life: 1.25, fireCd: .30, kind: 'bullet' },
-    { id: 'sniper', name: 'Sniper', desc: 'Tir puissant et rapide • cadence lente', cost: 350, damage: 55, speed: 920, life: 1.55, fireCd: .95, kind: 'bullet' }
+    { id: 'knife',   name: 'Couteau',           desc: 'Arme de départ • furtif et rapide',           cost: 0,   damage: 28, speed: 0,   life: .18, fireCd: .42, kind: 'melee' },
+    { id: 'katana',  name: 'Katana',            desc: 'Portée et dégâts accrus • cadence moyenne',   cost: 260, damage: 46, speed: 0,   life: .26, fireCd: .55, kind: 'melee' },
+    { id: 'axe',     name: 'Hache',             desc: 'Très lourd • coup lent mais dévastateur',     cost: 320, damage: 78, speed: 0,   life: .22, fireCd: .95, kind: 'melee' },
+    { id: 'hammer',  name: 'Marteau',           desc: 'Le plus lent du jeu • dégâts énormes',        cost: 20,  cur: 'gem', damage: 105, speed: 0, life: .24, fireCd: 1.3, kind: 'melee' },
+    { id: 'scythe',  name: 'Faux',              desc: 'Fauche large • idéale en mélée',              cost: 35,  cur: 'gem', damage: 60, speed: 0, life: .28, fireCd: .8, kind: 'melee' },
+    { id: 'pistol',  name: 'Pistolet',          desc: 'Arme équilibrée • cadence régulière',         cost: 120, damage: 14, speed: 650, life: 1.25, fireCd: .30, kind: 'bullet', mag: 12, reload: 1.2 },
+    { id: 'revolver',name: 'Revolver',          desc: 'Puissant • rechargement lent',                cost: 200, damage: 34, speed: 760, life: 1.3,  fireCd: .70, kind: 'bullet', mag: 6, reload: 2.2 },
+    { id: 'dual',    name: 'Double pistolet',   desc: 'Deux balles en éventail • cadence vive',      cost: 15,  cur: 'gem', damage: 11, speed: 640, life: 1.1,  fireCd: .26, kind: 'bullet', pellets: 2, spread: .09, mag: 20, reload: 1.6 },
+    { id: 'smg',     name: 'Pistolet-mitrailleur', desc: 'Rafales rapides • dégâts faibles par balle', cost: 300, damage: 7, speed: 700, life: .9,  fireCd: .09, kind: 'bullet', spread: .22, mag: 30, reload: 1.8 },
+    { id: 'rifle',   name: "Fusil d'assaut",   desc: 'Polyvalent • précis à moyenne portée',        cost: 450, damage: 17, speed: 820, life: 1.2, fireCd: .16, kind: 'bullet', spread: .07, mag: 24, reload: 2.0 },
+    { id: 'shotgun', name: 'Fusil à pompe',     desc: '5 plombs dévastateurs • courte portée',       cost: 380, damage: 12, speed: 560, life: .42, fireCd: .85, kind: 'bullet', pellets: 5, spread: .30, mag: 6, reload: 2.4 },
+    { id: 'sniper',  name: 'Sniper',            desc: 'Tir très puissant • cadence lente',           cost: 350, damage: 55, speed: 920, life: 1.55, fireCd: .95, kind: 'bullet', mag: 5, reload: 2.6 },
+    { id: 'xbow',    name: 'Arbalète',          desc: 'Carreau perforant silencieux',                cost: 25,  cur: 'gem', damage: 48, speed: 700, life: 1.6, fireCd: .9, kind: 'bullet', spread: .02, mag: 4, reload: 1.5 },
+    { id: 'ice',     name: 'Lanceur de glace',  desc: 'Ralentit la cible • dégâts moyens',           cost: 30,  cur: 'gem', damage: 24, speed: 520, life: 1.2, fireCd: .5, kind: 'bullet', mag: 10, reload: 1.7 },
+    { id: 'tesla',   name: 'Arme électrique',   desc: 'Arc instable • cadence élevée',               cost: 40,  cur: 'gem', damage: 15, speed: 780, life: .8,  fireCd: .2, kind: 'bullet', spread: .35, mag: 16, reload: 1.4 },
+    { id: 'plasma',  name: 'Arme à plasma',     desc: "LÉGENDAIRE • boules d'énergie lentes",       cost: 60,  cur: 'gem', damage: 70, speed: 430, life: 1.7, fireCd: .75, kind: 'bullet', mag: 8, reload: 2.2, legendary: true },
   ];
   const SKINS = [
     { id: 'cyan', name: 'Classique cyan', cost: 0, body: '#22d3ee', accent: '#155e75' },
@@ -54,6 +130,14 @@
     { id: 'ice', name: 'Station gelée', grass: ['#6b9ca8','#568693','#477482'], wall: '#b8d5d8', accent: '#d9f4f4' },
     { id: 'neon', name: 'Quartier néon', grass: ['#30264f','#3b2d62','#241d40'], wall: '#7652a8', accent: '#35d8d0' }
   ];
+  const MAP_DESC = {
+    garden: 'Grande arène ouverte, colonnes et brise-vues naturels.',
+    dungeon: 'Ruines denses : beaucoup de couvertures et salles fermées.',
+    desert: 'Espaces dégagés et blocs isolés — snipers bienvenus.',
+    backrooms: 'Longs couloirs, bureaux et passages secrets.',
+    ice: 'Zones ouvertes glacées et installations dispersées.',
+    neon: 'Rues futuristes, bâtiments et zones lumineuses.',
+  };
   function getWeapon(id = save.equippedWeapon) { return WEAPONS.find(w => w.id === id) || WEAPONS[0]; }
   function getSkin(id = save.equippedSkin) { return SKINS.find(x => x.id === id) || SKINS[0]; }
 
@@ -93,6 +177,7 @@
   // ---- Progression sauvegardée ----
   const DEFAULT_SAVE = {
     metaLvl: 1, xp: 0, xpNext: 20, perks: {}, runs: 0, bestWave: 0, totalKills: 0, gold: 0, shop: {}, unlockedWeapons: ['knife'], equippedWeapon: 'knife', unlockedSkins: ['cyan'], equippedSkin: 'cyan', unlockedWeaponSkins: ['steel'], equippedWeaponSkin: 'steel', unlockedTrailSkins: ['classic'], equippedTrailSkin: 'classic', abuseLog: [], adminPass: 'admin123',
+    gems: 0, purchaseLog: [], daily: null, weekly: null, history: [], unlockedLegendary: [], equippedGunfx: 'classic',
     base: { maxHp: 100, dmg: 10, fireCd: 0.35, speed: 220, shots: 1, pierce: 1, regen: 0, magnet: 90 }
   };
   function loadSave() {
@@ -112,6 +197,11 @@
       unlockedTrailSkins: Array.isArray(stored.unlockedTrailSkins) ? [...new Set(['classic', ...stored.unlockedTrailSkins])] : ['classic'],
       equippedTrailSkin: stored.equippedTrailSkin || 'classic',
       abuseLog: Array.isArray(stored.abuseLog) ? stored.abuseLog : [],
+      gems: Number.isFinite(stored.gems) ? stored.gems : 0,
+      purchaseLog: Array.isArray(stored.purchaseLog) ? stored.purchaseLog.slice(0, 30) : [],
+      daily: stored.daily || null, weekly: stored.weekly || null,
+      history: Array.isArray(stored.history) ? stored.history.slice(0, 10) : [],
+      unlockedLegendary: Array.isArray(stored.unlockedLegendary) ? stored.unlockedLegendary : [],
       perks: { ...(stored.perks || {}) }
     };
   }
@@ -185,7 +275,42 @@
   // ---- État d'une partie ----
   let S = null, keys = {}, mouse = { x: W/2, y: H/2, down: false };
   let selectedMapId = 'garden';
+  // ---- Événements aléatoires PvP (synchronisés via les snapshots) ----
+  const PVP_EVENTS = [
+    { id: 'speed', name: 'SURVITESSE', col: '#67e8f9' },
+    { id: 'fog', name: 'BROUILLARD', col: '#94a3b8' },
+    { id: 'dark', name: 'PANNE GÉNÉRALE', col: '#475569' },
+    { id: 'moon', name: 'GRAVITÉ LUNAIRE', col: '#c4b5fd' },
+    { id: 'dmg', name: 'DOUBLE DÉGÂTS', col: '#f87171' },
+    { id: 'zone', name: 'ZONE DANGEREUSE', col: '#fb923c' },
+    { id: 'crate', name: 'CAISSES SURPRISE', col: '#fbbf24' },
+  ];
   let pvpEventClock = 35, pvpEventUntil = 0, pvpEventName = '';
+  let pvpEventId = '', pvpEventLast = '';
+  function evActive(id) { return pvpEventUntil > 0 && pvpEventId === id; }
+  function evSpeedMult() { return evActive('speed') ? 1.3 : evActive('moon') ? 1.18 : 1; }
+  function startRandomEvent() {
+    const pool = PVP_EVENTS.filter(e => e.id !== pvpEventLast);
+    const ev = pool[Math.floor(Math.random() * pool.length)];
+    pvpEventId = ev.id; pvpEventLast = ev.id; pvpEventName = ev.name;
+    pvpEventUntil = 14; pvpEventClock = 40 + Math.random() * 25;
+    addText(cam.x + W / 2, cam.y + 70, 'ÉVÉNEMENT : ' + ev.name + ' !', ev.col, 20);
+    sfx.level();
+    if (ev.id === 'crate' && S) {
+      S.crates = [];
+      for (let i = 0; i < 5; i++) {
+        const p = spawnPoint(120);
+        S.crates.push({ id: 'cr' + i, x: p.x, y: p.y });
+      }
+    }
+    if (ev.id === 'zone' && S) {
+      S.zone = { x: ARENA.x + ARENA.w * (0.25 + Math.random() * 0.5), y: ARENA.y + ARENA.h * (0.25 + Math.random() * 0.5), r: 170 };
+    }
+  }
+  function endActiveEvent() {
+    pvpEventId = ''; pvpEventName = ''; pvpEventUntil = 0;
+    if (S) { S.crates = []; S.zone = null; }
+  }
   let state = 'menu';
   let paused = false;
   let shake = { t: 0, amp: 0 };
@@ -203,6 +328,8 @@
       enemies: [], bullets: [], ebullets: [], gems: [], parts: [], texts: [], hearts: [],
       combo: 0, comboT: 0, bestCombo: 0, gemId: 0, heartId: 0,
       perks: {},
+      ammo: 0, reloadT: 0,
+      crates: [], zone: null, evName: '', evUntil: 0,
       adm: { inv: false, oneshot: false },
       s: baseStats(),
       mp: net.mode !== 'solo', mapId: selectedMapId,
@@ -211,7 +338,11 @@
   }
 
   function addText(x, y, txt, color = '#fbbf24', size = 14) {
-    if (S) S.texts.push({ x, y, txt, color, size, life: 0.8, vy: -50 });
+    if (!S) return;
+    // Les annonces centrées (x = W/2) suivent la caméra.
+    const wx = x === W / 2 ? cam.x + W / 2 : x;
+    const wy = (y === H / 2 || y === H / 2 - 40 || y === H / 2 - 60 || y === 78) ? cam.y + y : y;
+    S.texts.push({ x: wx, y: wy, txt, color, size, life: 0.8, vy: -50 });
   }
   function burst(x, y, color, n = 8, sp = 160) {
     if (!S) return;
@@ -266,12 +397,12 @@
       const selfId = S.localPid || 'me';
       const targets = S.players.filter(p => !p.dead && p.id !== selfId && (p.invuln || 0) <= 0);
       if (targets.length) { let target = targets[0], best = Infinity; for (const p of targets) { const d = Math.hypot(p.x-S.px,p.y-S.py); if (d < best) { best=d; target=p; } } ang = Math.atan2(target.y-S.py,target.x-S.px); }
-      else ang = Math.atan2(mouse.y - S.py, mouse.x - S.px);
+      else ang = Math.atan2(mouse.y + cam.y - S.py, mouse.x + cam.x - S.px);
     } else if (S.enemies.length) {
       let target = S.enemies[0], best = Infinity;
       for (const enemy of S.enemies) { const d = Math.hypot(enemy.x - S.px, enemy.y - S.py); if (d < best) { best = d; target = enemy; } }
       ang = Math.atan2(target.y - S.py, target.x - S.px);
-    } else ang = Math.atan2(mouse.y - S.py, mouse.x - S.px);
+    } else ang = Math.atan2(mouse.y + cam.y - S.py, mouse.x + cam.x - S.px);
     fireVolley(ang, undefined, undefined, undefined, undefined, S.mp ? (S.localPid || 'me') : 'me');
     if (S.mp && net.mode === 'guest') send(net.hostConn, { t: 's', a: ang, w: save.equippedWeapon });
   }
@@ -279,11 +410,11 @@
   function fireVolley(ang, px, py, dmg, shots, ownerId, weaponId) {
     const x = px !== undefined ? px : S.px, y = py !== undefined ? py : S.py;
     const weapon = getWeapon(weaponId || save.equippedWeapon);
-    const n = weapon.kind === 'melee' ? 1 : (shots !== undefined ? shots : S.s.shots);
-    const d = dmg !== undefined && ownerId !== 'me' ? weapon.damage : weapon.damage;
-    const spread = 0.14;
+    const n = weapon.kind === 'melee' ? 1 : (shots !== undefined ? shots : Math.max(weapon.pellets || 1, S.s.shots));
+    const d = (dmg !== undefined && ownerId !== 'me' ? weapon.damage : weapon.damage) * (evActive('dmg') ? 2 : 1);
+    const spread = weapon.spread !== undefined ? weapon.spread : 0.14;
     for (let i = 0; i < n; i++) {
-      const a = ang + (i - (n - 1) / 2) * spread;
+      const a = ang + (i - (n - 1) / 2) * spread + (spread > 0.15 ? (Math.random() - 0.5) * spread : 0);
       const speed = weapon.speed;
       S.bullets.push({ x: x + Math.cos(a) * (weapon.kind === 'melee' ? 10 : 16), y: y + Math.sin(a) * (weapon.kind === 'melee' ? 10 : 16), vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: weapon.life, hit: [], dmg: d, owner: ownerId || (S.mp ? (S.localPid || 'me') : 'me'), kind: weapon.kind, weapon: weapon.id });
     }
@@ -333,6 +464,7 @@
     S.combo++; S.comboT = 2;
     const g = (e.boss ? 25 : 1 + Math.floor(S.wave / 3)) + Math.floor(S.combo / 10);
     S.gold += g;
+    if (e.boss) { save.gems = (save.gems || 0) + 1; addText(e.x, e.y - 30, '+1 💎', '#67e8f9', 16); persist(); }
     const bonus = 1 + S.combo * 0.02;
     for (let k = 0; k < 3 + (e.boss ? 12 : 0); k++) {
       const gi = S.gemId++;
@@ -376,13 +508,25 @@
       save.xpNext = Math.floor(save.xpNext * 1.5);
     }
     persist();
+    // Défis, gemmes de victoire et historique.
     if (S.mp) {
       const winner = S.players.find(p => !p.dead);
+      const iWon = winner && (winner.id === (S.localPid || 'me') || winner.name === 'Hôte');
+      if (iWon) { save.gems = (save.gems || 0) + 3; weeklyProgress('wins', 1); }
+      weeklyProgress('wave', S.wave);
+      save.history.unshift({ d: new Date().toLocaleDateString('fr-FR'), mp: true, wave: S.wave, win: !!iWon, kills: S.kills, gold: S.gold });
+      save.history = save.history.slice(0, 10);
+      persist();
       document.getElementById('go-title').textContent = '🏆 Victoire : ' + (winner ? winner.name : 'aucun joueur');
       document.getElementById('go-stats').textContent = 'Match PvP terminé • Survivant : ' + (winner ? winner.name : 'aucun');
       document.getElementById('gameover').classList.remove('hidden');
+      refreshMenu();
       return;
     }
+    dailyProgress('kills', S.kills); dailyProgress('runs', 1); dailyProgress('gold', S.gold); weeklyProgress('wave', S.wave);
+    save.history.unshift({ d: new Date().toLocaleDateString('fr-FR'), mp: false, wave: S.wave, win: false, kills: S.kills, gold: S.gold });
+    save.history = save.history.slice(0, 10);
+    persist();
     document.getElementById('go-title').textContent = isNewRecord ? '🏆 NOUVEAU RECORD !' : '💀 GAME OVER';
     document.getElementById('go-stats').innerHTML =
       `Vague atteinte : <b>${S.wave}</b> • Ennemis tués : <b>${S.kills}</b> • Or gagné : <b>${S.gold} 💰</b><br>` +
@@ -420,6 +564,7 @@
 
     // Ennemis
     for (const e of S.enemies) {
+      const ogx = e.x, ogy = e.y;
       const tg = nearestTarget(e);
       const a = Math.atan2(tg.y - e.y, tg.x - e.x);
       const d = Math.hypot(tg.x - e.x, tg.y - e.y);
@@ -438,6 +583,7 @@
       }
       e.x = Math.max(ARENA.x, Math.min(ARENA.x + ARENA.w, e.x));
       e.y = Math.max(ARENA.y, Math.min(ARENA.y + ARENA.h, e.y));
+      if (wallAt(e.x, e.y, e.r * 0.6)) { e.x = ogx; e.y = ogy; }
       // contact
       if (!S.mp) {
         if (d < e.r + 14 && S.dashing <= 0) {
@@ -460,7 +606,7 @@
     for (let i = S.ebullets.length - 1; i >= 0; i--) {
       const b = S.ebullets[i];
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-      if (b.life <= 0) { S.ebullets.splice(i, 1); continue; }
+      if (b.life <= 0 || bulletHitsWall(b.x, b.y)) { S.ebullets.splice(i, 1); continue; }
       const hitP = (x, y) => Math.hypot(b.x - x, b.y - y) < 15;
       let hit = false;
       if (!S.mp) {
@@ -485,7 +631,7 @@
     for (let i = S.bullets.length - 1; i >= 0; i--) {
       const b = S.bullets[i];
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-      if (b.life <= 0 || b.x < ARENA.x || b.x > ARENA.x + ARENA.w || b.y < ARENA.y || b.y > ARENA.y + ARENA.h) { S.bullets.splice(i, 1); continue; }
+      if (b.life <= 0 || b.x < ARENA.x || b.x > ARENA.x + ARENA.w || b.y < ARENA.y || b.y > ARENA.y + ARENA.h || bulletHitsWall(b.x, b.y)) { S.bullets.splice(i, 1); continue; }
       for (let j = S.enemies.length - 1; j >= 0; j--) {
         const e = S.enemies[j];
         if (b.hit.includes(e) || Math.hypot(e.x - b.x, e.y - b.y) > e.r + 4) continue;
@@ -534,13 +680,10 @@
 
     // Snapshot réseau (hôte, 15 Hz)
     if (S.mp && net.mode === 'host') {
-      // Événement PvP périodique : sprint collectif court, sans bonus de dégâts.
+      // Événements PvP aléatoires, synchronisés via les snapshots.
       pvpEventClock -= dt;
-      if (pvpEventClock <= 0 && pvpEventUntil <= 0) {
-        pvpEventName = 'SURVITESSE'; pvpEventUntil = 10; pvpEventClock = 55;
-        addText(W/2, 78, 'ÉVÉNEMENT : SURVITESSE !', '#67e8f9', 18);
-      }
-      if (pvpEventUntil > 0) pvpEventUntil = Math.max(0, pvpEventUntil - dt);
+      if (pvpEventClock <= 0 && pvpEventUntil <= 0) startRandomEvent();
+      if (pvpEventUntil > 0) { pvpEventUntil = Math.max(0, pvpEventUntil - dt); if (pvpEventUntil <= 0) endActiveEvent(); }
       netT -= dt;
       if (netT <= 0) {
         netT = 1 / 15;
@@ -559,10 +702,20 @@
   function updatePvP(dt) {
     if (net.mode === 'host') {
       for (const p of S.players) if (!p.dead) p.invuln = Math.max(0, (p.invuln || 0) - dt);
+      // Zone dangereuse : dégâts progressifs aux joueurs dedans.
+      if (evActive('zone') && S.zone) {
+        for (const p of S.players) {
+          if (p.dead || (p.invuln || 0) > 0) continue;
+          if (Math.hypot(p.x - S.zone.x, p.y - S.zone.y) < S.zone.r) {
+            p.hp -= 14 * dt;
+            if (p.hp <= 0) playerDies(p);
+          }
+        }
+      }
       for (let i = S.bullets.length - 1; i >= 0; i--) {
         const b = S.bullets[i];
         b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-        if (b.life <= 0 || b.x < ARENA.x || b.x > ARENA.x + ARENA.w || b.y < ARENA.y || b.y > ARENA.y + ARENA.h) { S.bullets.splice(i, 1); continue; }
+        if (b.life <= 0 || b.x < ARENA.x || b.x > ARENA.x + ARENA.w || b.y < ARENA.y || b.y > ARENA.y + ARENA.h || bulletHitsWall(b.x, b.y)) { S.bullets.splice(i, 1); continue; }
         let consumed = false;
         for (const target of S.players) {
           if (target.dead || target.id === b.owner || (target.invuln || 0) > 0) continue;
@@ -573,6 +726,22 @@
           consumed = true;
           if (target.hp <= 0) playerDies(target);
           break;
+        }
+        // Caisses surprise : détruisibles, rapportent or + gemmes.
+        if (!consumed) for (let ci = (S.crates || []).length - 1; ci >= 0; ci--) {
+          const c = S.crates[ci];
+          if (Math.hypot(c.x - b.x, c.y - b.y) < 22) {
+            S.crates.splice(ci, 1);
+            const shooter = S.players.find(p => p.id === b.owner);
+            const g = 40 + Math.floor(Math.random() * 30);
+            if (shooter && shooter.id === 'me') { S.gold += g; save.gems = (save.gems || 0) + 1; persist(); addText(c.x, c.y - 20, '+' + g + ' 💰 +1 💎', '#fbbf24', 15); }
+            else if (shooter) { shooter.bonusGold = (shooter.bonusGold || 0) + g; broadcast({ t: 'gold', g }); }
+            else addText(c.x, c.y - 20, 'Caisse détruite !', '#fbbf24', 13);
+            burst(c.x, c.y, '#fbbf24', 18, 240);
+            sfx.buy();
+            consumed = true;
+            break;
+          }
         }
         if (consumed) S.bullets.splice(i, 1);
       }
@@ -586,6 +755,7 @@
       if (netT <= 0) {
         netT = 1 / 15;
         broadcast({ t: 's', w: 1, es: [], b: S.bullets.map(b => [b.x, b.y, b.owner, b.kind]), eb: [], gm: [], ht: [], map: S.mapId, ev: pvpEventUntil > 0 ? pvpEventName : '', evt: Math.ceil(pvpEventUntil),
+          cr: (S.crates || []).map(c => [c.x, c.y]), zn: S.zone ? [S.zone.x, S.zone.y, S.zone.r] : null,
           ps: S.players.map(p => [p.id, p.x, p.y, Math.max(0, p.hp), p.s.maxHp, p.dead ? 1 : 0, p.name || 'Joueur', p.invuln || 0, p.skin || 'cyan', p.weaponSkin || 'steel', p.trailSkin || 'classic']) });
       }
     }
@@ -604,16 +774,30 @@
       S.pvx = dx / len * 900; S.pvy = dy / len * 900;
       sfx.dash(); burst(S.px, S.py, '#22d3ee', 12, 200);
     }
-    const sp = S.dashing > 0 ? 0 : S.s.speed;
-    S.px = Math.max(ARENA.x, Math.min(ARENA.x + ARENA.w, S.px + dx / len * sp * dt + S.pvx * dt));
-    S.py = Math.max(ARENA.y, Math.min(ARENA.y + ARENA.h, S.py + dy / len * sp * dt + S.pvy * dt));
+    const sp = (S.dashing > 0 ? 0 : S.s.speed) * evSpeedMult();
+    const moved = moveWithWalls(S.px, S.py, dx / len * sp * dt + S.pvx * dt, dy / len * sp * dt + S.pvy * dt, 13);
+    S.px = moved[0]; S.py = moved[1];
+    // Munitions / rechargement (armes à distance)
+    const w = getWeapon();
+    if (w.mag) {
+      if (S.ammo === undefined || S.ammo === null) S.ammo = w.mag;
+      if (S.reloadT > 0) {
+        S.reloadT -= dt;
+        if (S.reloadT <= 0) { S.ammo = w.mag; addText(S.px, S.py - 30, 'RECHARGÉ !', '#a7f3d0', 13); }
+      } else if (S.ammo <= 0) { S.reloadT = w.reload; addText(S.px, S.py - 30, 'Rechargement...', '#fbbf24', 13); }
+    }
     if (S.mp && net.mode === 'host') { const self = S.players.find(p => p.id === 'me'); if (self) { self.x = S.px; self.y = S.py; } }
     S.pvx *= 0.86; S.pvy *= 0.86;
     if (S.s.regen) S.hp = Math.min(S.s.maxHp, S.hp + S.s.regen * dt);
     if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) S.combo = 0; }
     S.bestCombo = Math.max(S.bestCombo || 0, S.combo);
     S.fireT -= dt;
-    if ((mouse.down || keys[' ']) && S.fireT <= 0) { shootLocal(); S.fireT = getWeapon().fireCd; }
+    const canFire = !getWeapon().mag || (S.reloadT <= 0 && S.ammo > 0);
+    if ((mouse.down || keys[' ']) && S.fireT <= 0 && canFire) {
+      shootLocal(); S.fireT = getWeapon().fireCd;
+      if (getWeapon().mag && !S.mp) S.ammo--;
+      else if (getWeapon().mag && S.mp) S.ammo--;
+    }
   }
 
   function fxUpdate(dt) {
@@ -662,6 +846,12 @@
       S.gems = d.gm.map(g => ({ gi: g[0], x: g[1], y: g[2], v: g[3] }));
       S.hearts = d.ht.map(h => ({ hi: h[0], x: h[1], y: h[2], t: 10 }));
       S.players = d.ps.map(p => ({ id: p[0], x: p[1], y: p[2], hp: p[3], maxHp: p[4], dead: !!p[5], name: p[6] || 'Joueur', invuln: p[7] || 0, skin: p[8] || 'cyan', weaponSkin: p[9] || 'steel', trailSkin: p[10] || 'classic' }));
+      // Synchronisation des événements et décor interactif.
+      pvpEventName = d.ev || ''; pvpEventUntil = d.evt || 0;
+      pvpEventId = (PVP_EVENTS.find(e => e.name === pvpEventName) || {}).id || '';
+      S.evName = pvpEventName; S.evUntil = pvpEventUntil;
+      S.crates = (d.cr || []).map((c, i) => ({ id: 'cr' + i, x: c[0], y: c[1] }));
+      S.zone = d.zn ? { x: d.zn[0], y: d.zn[1], r: d.zn[2] } : null;
       const me = S.players.find(p => p.id === (S.localPid || 'me'));
       if (me && me.dead) { state = 'over'; document.getElementById('gameover').classList.remove('hidden'); }
     }
@@ -669,6 +859,7 @@
     else if (d.t === 'rg') { S.gems = S.gems.filter(g => g.gi !== d.gi); if (d.pid === 'me') { gainXp(d.xp); } else sfx.gem(); }
     else if (d.t === 'heart') S.hearts.push({ hi: d.hi, x: d.x, y: d.y, t: 12 });
     else if (d.t === 'rh') S.hearts = S.hearts.filter(h => h.hi !== d.hi);
+    else if (d.t === 'gold') { save.gold += d.g || 0; persist(); addText(S.px, S.py - 30, '+' + (d.g || 0) + ' 💰', '#fbbf24', 15); }
     else if (d.t === 'wave') { S.wave = d.n; addText(W/2, H/2 - 60, 'VAGUE ' + d.n, '#22d3ee', 26); }
     else if (d.t === 'dead') { const p = S.players.find(p => p.id === d.pid); if (p) { p.dead = true; burst(p.x, p.y, '#ef4444', 20, 220); sfx.hurt(); } }
     else if (d.t === 'over') { state = 'over'; persistRun(); document.getElementById('go-title').textContent = d.winner ? '🏆 Victoire : ' + d.winner : 'FIN DE PARTIE'; document.getElementById('go-stats').textContent = 'Match PvP terminé.'; document.getElementById('gameover').classList.remove('hidden'); }
@@ -676,7 +867,7 @@
 
   function persistRun() {
     save.runs++; save.bestWave = Math.max(save.bestWave, S ? S.wave : 0); save.totalKills += S ? S.kills : 0;
-    if (S) save.gold += S.gold;
+    if (S) { save.gold += S.gold; if (S.mp) weeklyProgress('wave', S.wave); }
     while (save.xp >= save.xpNext) {
       save.xp -= save.xpNext; save.metaLvl++;
       save.base.maxHp += 5; save.base.dmg += 1;
@@ -741,6 +932,7 @@
     if (modeRow && modeRow.children[1]) modeRow.children[1].firstChild.textContent = S.mp ? 'Joueurs ' : 'Ennemis ';
     document.getElementById('en-txt').textContent = S.mp ? S.players.filter(p => !p.dead).length : S.enemies.length;
     document.getElementById('gold-txt').textContent = S.gold;
+    const gemEl = document.getElementById('gem-txt'); if (gemEl) gemEl.textContent = save.gems || 0;
     const ready = S.dashT <= 0;
     document.getElementById('dash-txt').textContent = ready ? 'PRÊT' : S.dashT.toFixed(1) + 's';
     document.getElementById('dash').style.width = ready ? '100%' : ((1 - S.dashT / S.s.dashCd) * 100) + '%';
@@ -791,6 +983,9 @@
     if (shake.t > 0) ctx.translate((Math.random()-.5) * shake.amp, (Math.random()-.5) * shake.amp);
 
     ctx.fillStyle = '#17251d'; ctx.fillRect(-20, -20, W + 40, H + 40);
+    // Caméra : le monde (2400×1600) est plus grand que l'écran.
+    updateCam();
+    ctx.translate(-cam.x, -cam.y);
     // Carte pixel art sélectionnée par l'hôte.
     const mapStyle = MAPS.find(m => m.id === (S?.mapId || selectedMapId)) || MAPS[0];
     // Sol texturé en tuiles pixel art.
@@ -844,7 +1039,7 @@
     // Arbre pixelisé dans le coin supérieur droit.
     const tx=ARENA.x+ARENA.w-125, ty=ARENA.y+105; ctx.fillStyle='#513b28';ctx.fillRect(tx-5,ty-4,10,35);ctx.fillStyle='#183a25';ctx.fillRect(tx-20,ty-25,40,26);ctx.fillRect(tx-14,ty-36,28,16);ctx.fillStyle='#315c32';ctx.fillRect(tx-15,ty-22,13,9);ctx.fillRect(tx+3,ty-31,12,10);
     // Stèle de pierre au centre, repère visuel de l'arène.
-    const cx=W/2, cy=H/2; ctx.fillStyle=mapStyle.grass[2];ctx.fillRect(cx-26,cy-23,52,48);ctx.fillStyle=mapStyle.wall;ctx.fillRect(cx-18,cy-30,36,39);ctx.fillStyle='#a5a18a';ctx.fillRect(cx-11,cy-35,22,10);ctx.fillStyle='#4b574e';ctx.fillRect(cx-11,cy-20,22,5);ctx.fillRect(cx-6,cy-10,12,17);
+    const cx=ARENA.x+ARENA.w/2, cy=ARENA.y+ARENA.h/2; ctx.fillStyle=mapStyle.grass[2];ctx.fillRect(cx-26,cy-23,52,48);ctx.fillStyle=mapStyle.wall;ctx.fillRect(cx-18,cy-30,36,39);ctx.fillStyle='#a5a18a';ctx.fillRect(cx-11,cy-35,22,10);ctx.fillStyle='#4b574e';ctx.fillRect(cx-11,cy-20,22,5);ctx.fillRect(cx-6,cy-10,12,17);
     // Torches murales.
     for(const x of [ARENA.x+90, W/2, ARENA.x+ARENA.w-90]){ctx.fillStyle='#e7b65c';ctx.fillRect(x-2,ARENA.y-9,4,8);ctx.fillStyle='#f9d56e';ctx.fillRect(x-3,ARENA.y-15,6,6);}
     if (!S) { ctx.restore(); return; }
@@ -927,8 +1122,82 @@
     if (S.combo >= 5) {
       ctx.font = 'bold 34px system-ui';
       ctx.fillStyle = 'rgba(244,114,182,' + Math.min(1, S.comboT) + ')';
-      ctx.fillText('🔥 ×' + S.combo, W/2, 70);
+      ctx.fillText('🔥 ×' + S.combo, cam.x + W/2, cam.y + 70);
     }
+    // Zone dangereuse et caisses (événements)
+    if (S.zone) {
+      ctx.save();
+      ctx.globalAlpha = .28 + Math.sin(S.t * 4) * .08;
+      ctx.fillStyle = '#fb923c';
+      ctx.beginPath(); ctx.arc(S.zone.x, S.zone.y, S.zone.r, 0, 7); ctx.fill();
+      ctx.globalAlpha = .9; ctx.strokeStyle = '#fdba74'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.restore();
+    }
+    for (const c of (S.crates || [])) {
+      ctx.fillStyle = '#92400e'; ctx.fillRect(c.x - 14, c.y - 14, 28, 28);
+      ctx.fillStyle = '#d97706'; ctx.fillRect(c.x - 11, c.y - 11, 22, 22);
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(c.x - 11, c.y - 11); ctx.lineTo(c.x + 11, c.y + 11); ctx.moveTo(c.x + 11, c.y - 11); ctx.lineTo(c.x - 11, c.y + 11); ctx.stroke();
+    }
+    // Indicateur de munitions au-dessus du joueur local.
+    const lw = getWeapon();
+    if (lw.mag) {
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = S.reloadT > 0 ? '#fbbf24' : '#a7f3d0';
+      ctx.fillText(S.reloadT > 0 ? '⟳ ' + S.reloadT.toFixed(1) + 's' : S.ammo + '/' + lw.mag, S.px, S.py - 34);
+    }
+    ctx.restore();
+
+    // ---- Overlays plein écran (espace écran) ----
+    if (S && evActive('fog')) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(148,163,184,.45)';
+      for (let i = 0; i < 3; i++) {
+        const fx = ((S.t * 18 * (i + 1)) % (W + 300)) - 150;
+        ctx.beginPath(); ctx.arc(fx, H * (0.25 + 0.25 * i), 190 + i * 40, 0, 7); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(148,163,184,.18)'; ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+    if (S && evActive('dark')) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(2,6,23,.72)'; ctx.fillRect(0, 0, W, H);
+      const me = S.mp ? S.players.find(p => p.id === (S.localPid || 'me')) : null;
+      const lx = me ? me.x - cam.x : S.px - cam.x, ly = me ? me.y - cam.y : S.py - cam.y;
+      const grad = ctx.createRadialGradient(lx, ly, 40, lx, ly, 240);
+      grad.addColorStop(0, 'rgba(2,6,23,0)'); grad.addColorStop(1, 'rgba(2,6,23,.72)');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+    // ---- Minimap ----
+    drawMinimap();
+  }
+
+  function drawMinimap() {
+    const mw = 150, mh = 100, mx = W - mw - 14, my = 14;
+    ctx.save();
+    ctx.globalAlpha = .88;
+    ctx.fillStyle = 'rgba(7,12,25,.85)'; ctx.fillRect(mx, my, mw, mh);
+    ctx.strokeStyle = 'rgba(125,155,205,.4)'; ctx.lineWidth = 1; ctx.strokeRect(mx, my, mw, mh);
+    const sx = mw / ARENA.w, sy = mh / ARENA.h;
+    ctx.fillStyle = 'rgba(148,163,184,.5)';
+    for (const w of wallsFor(S ? S.mapId : selectedMapId)) ctx.fillRect(mx + w.x * sx, my + w.y * sy, Math.max(1, w.w * sx), Math.max(1, w.h * sy));
+    if (S) {
+      ctx.fillStyle = '#fbbf24';
+      for (const g of S.gems) ctx.fillRect(mx + g.x * sx - 1, my + g.y * sy - 1, 2, 2);
+      if (S.zone) { ctx.strokeStyle = '#fb923c'; ctx.beginPath(); ctx.arc(mx + S.zone.x * sx, my + S.zone.y * sy, S.zone.r * sx, 0, 7); ctx.stroke(); }
+      ctx.fillStyle = '#ef4444';
+      for (const e of S.enemies) ctx.fillRect(mx + e.x * sx - 1, my + e.y * sy - 1, 3, 3);
+      for (const p of (S.players || [])) {
+        if (p.dead) continue;
+        const isMe = p.id === (S.localPid || 'me');
+        ctx.fillStyle = isMe ? '#22d3ee' : '#a3e635';
+        ctx.fillRect(mx + p.x * sx - 2, my + p.y * sy - 2, 4, 4);
+      }
+      if (!S.mp) { ctx.fillStyle = '#22d3ee'; ctx.fillRect(mx + S.px * sx - 2, my + S.py * sy - 2, 4, 4); }
+    }
+    ctx.font = '9px monospace'; ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'left';
+    ctx.fillText('CARTE : ' + ((MAPS.find(m => m.id === (S ? S.mapId : selectedMapId)) || MAPS[0]).name || ''), mx + 4, my + mh - 4);
     ctx.restore();
   }
 
@@ -939,7 +1208,55 @@
   function openShop() {
     const list = document.getElementById('shop-list');
     document.getElementById('shop-gold').textContent = save.gold;
+    const gemsEl = document.getElementById('shop-gems');
+    if (gemsEl) gemsEl.textContent = save.gems || 0;
     list.innerHTML = '';
+    // ---- Rotation 12h ----
+    const rotHead = document.createElement('div');
+    rotHead.style.width = '100%';
+    rotHead.innerHTML = `<h3 style="color:#a78bfa;"> Rotation 12h </h3><p class="stats" id="shop-timer"></p>`;
+    list.appendChild(rotHead);
+    const timerEl = rotHead.querySelector('#shop-timer');
+    const fmt = s => Math.floor(s / 3600) + 'h ' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + 'm ' + String(Math.floor(s % 60)).padStart(2, '0') + 's';
+    const tick = () => { const el = document.getElementById('shop-timer'); if (el) el.textContent = 'Nouvelle sélection dans : ' + fmt(shopSecondsLeft()); };
+    tick();
+    clearInterval(window.__shopTimer);
+    window.__shopTimer = setInterval(tick, 1000);
+    const buyRot = (it) => {
+      const price = it.cur === 'gem' ? (LEGENDARY_ITEMS.find(l => l.id === it.id) || {}).price || 0 : it.cost;
+      const cur = it.cur === 'gem' ? 'gems' : 'gold';
+      if (save[cur] < price) return;
+      save[cur] -= price;
+      if (it.cur === 'gem') grantLegendary(LEGENDARY_ITEMS.find(l => l.id === it.id) || it);
+      else { const lk = WEAPONS.some(w => w.id === it.id) ? 'unlockedWeapons' : SKINS.some(s => s.id === it.id) ? 'unlockedSkins' : 'unlockedTrailSkins'; save[lk].push(it.id); if (lk === 'unlockedWeapons') save.equippedWeapon = it.id; if (lk === 'unlockedSkins') save.equippedSkin = it.id; if (lk === 'unlockedTrailSkins') save.equippedTrailSkin = it.id; }
+      save.purchaseLog.unshift(`[${new Date().toLocaleString('fr-FR')}] ${it.name} (${price} ${it.cur === 'gem' ? '💎' : '💰'})`);
+      save.purchaseLog = save.purchaseLog.slice(0, 30);
+      persist(); sfx.buy(); openShop();
+    };
+    for (const it of shopRotation()) {
+      const owned = WEAPONS.some(w => w.id === it.id) ? save.unlockedWeapons.includes(it.id) : SKINS.some(s => s.id === it.id) ? save.unlockedSkins.includes(it.id) : save.unlockedTrailSkins.includes(it.id);
+      const d = document.createElement('div'); d.className = 'card'; d.tabIndex = 0; d.setAttribute('role', 'button');
+      d.innerHTML = `<b>${it.name}</b><span>${it.desc}<br><br>${owned ? 'Possédé' : '💰 ' + it.cost + ' or'}</span>`;
+      const act = () => { if (owned) return; buyRot(it); };
+      d.onclick = act; d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+      list.appendChild(d);
+    }
+    // ---- Légendaires (gemmes) ----
+    const legHead = document.createElement('h3'); legHead.textContent = '💎 LÉGENDAIRES'; legHead.style.width = '100%'; legHead.style.color = '#f472b6'; list.appendChild(legHead);
+    for (const it of LEGENDARY_ITEMS) {
+      const owned = legendaryOwned(it.id);
+      const d = document.createElement('div'); d.className = 'card'; d.tabIndex = 0; d.setAttribute('role', 'button');
+      d.innerHTML = `<b>${it.name}</b><span>${it.desc}<br><br>${owned ? 'Possédé — équipé' : '💎 ' + it.price + ' gemmes'}</span>`;
+      const act = () => { if (owned) return; buyRot({ ...it, cur: 'gem' }); };
+      d.onclick = act; d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+      list.appendChild(d);
+    }
+    if (save.purchaseLog.length) {
+      const h = document.createElement('h3'); h.textContent = '📜 HISTORIQUE DES ACHATS'; h.style.width = '100%'; h.style.color = '#94a3b8'; list.appendChild(h);
+      for (const line of save.purchaseLog.slice(0, 8)) {
+        const p = document.createElement('p'); p.className = 'stats'; p.textContent = line; list.appendChild(p);
+      }
+    }
     const heading = document.createElement('h3'); heading.textContent = 'ARMES'; heading.style.width = '100%'; heading.style.color = '#fbbf24'; list.appendChild(heading);
     for (const it of WEAPONS) {
       const owned = save.unlockedWeapons.includes(it.id), equipped = save.equippedWeapon === it.id;
@@ -976,6 +1293,125 @@
     document.getElementById('shop').classList.remove('hidden');
   }
 
+  // ---- Boutique à rotation 12h + objets légendaires ----
+  const LEGENDARY_ITEMS = [
+    { id: 'lg_golden', name: 'Skin Doré Royal', kind: 'skin', price: 45, cur: 'gem', desc: 'Skin légendaire • lueur dorée permanente' },
+    { id: 'lg_rainbow', name: 'Effet Arc-en-ciel', kind: 'trail', price: 35, cur: 'gem', desc: 'Effet de tir légendaire • couleurs animées' },
+    { id: 'plasma', name: 'Arme à plasma', kind: 'weapon', price: 60, cur: 'gem', desc: 'Arme légendaire • boules d’énergie lentes' },
+  ];
+  const RAINBOW = ['#f87171', '#fbbf24', '#a3e635', '#22d3ee', '#a78bfa', '#f472b6'];
+  function shopSlot() { return Math.floor(Date.now() / (12 * 3600 * 1000)); }
+  function shopRotation() {
+    const rng = seededRng('shop-' + shopSlot());
+    const pool = [...WEAPONS.filter(w => w.cost > 0), ...SKINS.filter(s => s.cost > 0), ...TRAIL_SKINS.filter(s => s.cost > 0)];
+    const picks = [];
+    const used = new Set();
+    while (picks.length < 5 && used.size < pool.length) {
+      const it = pool[Math.floor(rng() * pool.length)];
+      if (used.has(it.id)) continue;
+      used.add(it.id); picks.push(it);
+    }
+    return picks;
+  }
+  function shopSecondsLeft() {
+    const slot = shopSlot();
+    return Math.max(0, Math.floor((slot + 1) * 12 * 3600 * 1000 - Date.now()) / 1000 | 0);
+  }
+  function legendaryOwned(id) { return save.unlockedLegendary.includes(id); }
+  function grantLegendary(it) {
+    if (!legendaryOwned(it.id)) save.unlockedLegendary.push(it.id);
+    if (it.kind === 'skin') save.equippedSkin = it.id;
+    if (it.kind === 'trail') save.equippedTrailSkin = it.id;
+    if (it.kind === 'weapon' && !save.unlockedWeapons.includes(it.id)) { save.unlockedWeapons.push(it.id); save.equippedWeapon = it.id; }
+  }
+  // Patch des getters pour les légendaires.
+  const _getSkin = getSkin;
+  getSkin = function (id) {
+    if ((id || save.equippedSkin) === 'lg_golden') return { id: 'lg_golden', name: 'Doré Royal', body: '#fbbf24', accent: '#fde68a' };
+    return _getSkin(id);
+  };
+  const _getTrailSkin = getTrailSkin;
+  getTrailSkin = function (id) {
+    if ((id || save.equippedTrailSkin) === 'lg_rainbow') return { id: 'lg_rainbow', name: 'Arc-en-ciel', color: RAINBOW[Math.floor(Date.now() / 120) % RAINBOW.length] };
+    return _getTrailSkin(id);
+  };
+
+  // ---- Défis quotidiens / hebdo ----
+  function dayKey() { return new Date().toISOString().slice(0, 10); }
+  function weekKey() { const d = new Date(); const onejan = new Date(d.getFullYear(), 0, 1); return d.getFullYear() + '-S' + Math.ceil(((d - onejan) / 86400000 + onejan.getDay() + 1) / 7); }
+  const DAILY_CHALLENGES = [
+    { id: 'd_kills', name: 'Élimine 30 ennemis', key: 'kills', goal: 30, reward: 2 },
+    { id: 'd_runs', name: 'Joue 3 parties', key: 'runs', goal: 3, reward: 2 },
+    { id: 'd_gold', name: 'Récolte 300 or', key: 'gold', goal: 300, reward: 3 },
+  ];
+  const WEEKLY_CHALLENGES = [
+    { id: 'w_wins', name: 'Gagne 3 matchs PvP', key: 'wins', goal: 3, reward: 10 },
+    { id: 'w_waves', name: 'Atteins la vague 10', key: 'wave', goal: 10, reward: 8 },
+  ];
+  function ensureChallenges() {
+    if (!save.daily || save.daily.day !== dayKey()) save.daily = { day: dayKey(), prog: {} };
+    if (!save.weekly || save.weekly.week !== weekKey()) save.weekly = { week: weekKey(), prog: {} };
+  }
+  function challengeProgress(list, store, key, amount) {
+    ensureChallenges();
+    for (const ch of list) {
+      if (ch.key !== key) continue;
+      const before = store.prog[ch.id] || 0;
+      if (before >= ch.goal) continue;
+      store.prog[ch.id] = Math.min(ch.goal, before + amount);
+      if (store.prog[ch.id] >= ch.goal) {
+        save.gems = (save.gems || 0) + ch.reward;
+        addText(cam.x + W / 2, cam.y + 110, '✅ DÉFI : ' + ch.name + ' (+' + ch.reward + ' 💎)', '#a3e635', 16);
+      }
+    }
+    persist();
+  }
+  function dailyProgress(key, amount) { if (S && !S.mp) challengeProgress(DAILY_CHALLENGES, save.daily, key, amount); }
+  function weeklyProgress(key, amount) { challengeProgress(WEEKLY_CHALLENGES, save.weekly, key, amount); }
+
+  function openInventory() {
+    const ov = document.getElementById('inventory');
+    if (!ov) return;
+    const tabs = document.getElementById('inv-tabs');
+    const list = document.getElementById('inv-list');
+    let tab = tabs.dataset.tab || 'weapons';
+    const TABS = [
+      ['weapons', '🗡️ Armes', WEAPONS.map(w => ({ id: w.id, name: w.name, desc: w.desc + ' • Dégâts ' + w.damage, owned: save.unlockedWeapons.includes(w.id), equipped: save.equippedWeapon === w.id, eqKey: 'equippedWeapon', listKey: 'unlockedWeapons' }))],
+      ['skins', '👤 Skins', SKINS.map(s => ({ id: s.id, name: s.name, desc: s.desc, owned: save.unlockedSkins.includes(s.id), equipped: save.equippedSkin === s.id, eqKey: 'equippedSkin', listKey: 'unlockedSkins' }))],
+      ['wskins', '🔫 Finitions', WEAPON_SKINS.map(s => ({ id: s.id, name: s.name, desc: s.desc, owned: save.unlockedWeaponSkins.includes(s.id), equipped: save.equippedWeaponSkin === s.id, eqKey: 'equippedWeaponSkin', listKey: 'unlockedWeaponSkins' }))],
+      ['trails', '✨ Effets', TRAIL_SKINS.map(s => ({ id: s.id, name: s.name, desc: s.desc, owned: save.unlockedTrailSkins.includes(s.id), equipped: save.equippedTrailSkin === s.id, eqKey: 'equippedTrailSkin', listKey: 'unlockedTrailSkins' }))],
+      ['legend', '💎 Légendaires', LEGENDARY_ITEMS.map(it => ({ id: it.id, name: it.name, desc: it.desc, owned: legendaryOwned(it.id), equipped: [save.equippedSkin, save.equippedTrailSkin, save.equippedWeapon].includes(it.id), legendary: true }))],
+    ];
+    const render = () => {
+      tabs.innerHTML = '';
+      for (const [id, label] of TABS.map(t => [t[0], t[1]])) {
+        const b = document.createElement('button');
+        b.className = 'ghost' + (tab === id ? '' : ' dim');
+        b.textContent = label;
+        b.onclick = () => { tab = id; render(); };
+        tabs.appendChild(b);
+      }
+      list.innerHTML = '';
+      const items = TABS.find(t => t[0] === tab)[2];
+      for (const it of items) {
+        const d = document.createElement('div');
+        d.className = 'card'; d.tabIndex = 0; d.setAttribute('role', 'button');
+        d.innerHTML = `<b>${it.name}${it.legendary ? ' 💎' : ''}</b><span>${it.desc}<br><br>${it.equipped ? '✅ Équipé' : it.owned ? 'Possédé — cliquer pour équiper' : '🔒 Non possédé (boutique / légendaire)'}</span>`;
+        const act = () => {
+          if (it.legendary) { if (it.owned) grantLegendary(it); }
+          else if (it.owned) { save[it.eqKey] = it.id; }
+          persist(); sfx.buy(); render(); refreshMenu();
+        };
+        d.onclick = act;
+        d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+        list.appendChild(d);
+      }
+      tabs.dataset.tab = tab;
+    };
+    render();
+    ov.classList.remove('hidden');
+  }
+
   // ---- Admin ----
   let adminAuthed = false;
   function alog(msg) {
@@ -994,6 +1430,7 @@
   }
   const ADMIN_ACTIONS = {
     gold:    () => { if (S) S.gold += 1000; else { save.gold += 1000; persist(); } alog('💰 +1000 or'); },
+    gems:    () => { save.gems = (save.gems || 0) + 10; persist(); alog('💎 +10 gemmes'); },
     killall: () => { if (!S) return alert('Lance une partie d\'abord.'); S.kills += S.enemies.length; S.enemies = []; S.ebullets = []; alog('☠️ Tous les ennemis éliminés'); },
     skip:    () => { if (!S) return alert('Lance une partie d\'abord.'); S.enemies = []; alog('⏭️ Vague ' + S.wave + ' sautée'); },
     inv:     () => { if (!S) return alert('Lance une partie d\'abord.'); S.adm.inv = !S.adm.inv; alog('🛡️ Invincibilité : ' + (S.adm.inv ? 'ON' : 'OFF')); },
@@ -1007,10 +1444,18 @@
   // ---- UI ----
   function refreshMenu() {
     if (window.awRefreshAccount) window.awRefreshAccount();
+    ensureChallenges();
+    const titles = [[15, '👑 Légende de l\'arène'], [10, '🔥 Vétéran'], [5, '⚔ Guerrier confirmé'], [2, '🗡 Apprenti']];
+    const title = (titles.find(t => save.metaLvl >= t[0]) || ['', '🗡 Recrue'])[1];
+    const dDone = DAILY_CHALLENGES.filter(ch => (save.daily.prog[ch.id] || 0) >= ch.goal).length;
+    const wDone = WEEKLY_CHALLENGES.filter(ch => (save.weekly.prog[ch.id] || 0) >= ch.goal).length;
+    const hist = save.history.length ? '<br><b>Historique :</b> ' + save.history.slice(0, 3).map(h => `${h.d} ${h.mp ? 'PvP' : 'v.' + h.wave} ${h.win ? '🏆' : ''}`).join(' • ') : '';
     document.getElementById('profile-stats').innerHTML =
-      `Niveau d'arène : <b>${save.metaLvl}</b> • XP : ${save.xp}/${save.xpNext} • Or : <b>${save.gold} 💰</b><br>` +
-      `Meilleure vague : <b>${save.bestWave}</b> • Parties : ${save.runs} • Éliminations : ${save.totalKills}` +
-      `<br>Arme : ${getWeapon().name} • Skin : ${getSkin().name}`;
+      `${title} — Niveau d'arène : <b>${save.metaLvl}</b> • XP : ${save.xp}/${save.xpNext}<br>` +
+      `Or : <b>${save.gold} 💰</b> • Gemmes : <b>${save.gems || 0} 💎</b><br>` +
+      `Meilleure vague : <b>${save.bestWave}</b> • Parties : ${save.runs} • Éliminations : ${save.totalKills}<br>` +
+      `Arme : ${getWeapon().name} • Skin : ${getSkin().name}<br>` +
+      `Défis du jour : ${dDone}/${DAILY_CHALLENGES.length} ✅ • Défis de la semaine : ${wDone}/${WEEKLY_CHALLENGES.length} ✅` + hist;
   }
 
   function backToMenu() {
@@ -1026,7 +1471,21 @@
   if (mapSelect) {
     mapSelect.innerHTML = MAPS.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
     for (const opt of mapSelect.options) opt.selected = opt.value === selectedMapId;
-    mapSelect.onchange = () => { const picked = Array.from(mapSelect.selectedOptions); if (picked.length) selectedMapId = picked[0].value; };
+    mapSelect.onchange = () => { const picked = Array.from(mapSelect.selectedOptions); if (picked.length) selectedMapId = picked[0].value; drawMapPreview(); };
+    drawMapPreview();
+  }
+  function drawMapPreview() {
+    const cvp = document.getElementById('map-preview');
+    if (!cvp) return;
+    const c2 = cvp.getContext('2d');
+    const m = MAPS.find(x => x.id === selectedMapId) || MAPS[0];
+    const desc = document.getElementById('map-desc');
+    if (desc) desc.textContent = (m.name || '') + ' — ' + (MAP_DESC[m.id] || 'Grande arène avec couvertures et passages.');
+    c2.fillStyle = '#0b1220'; c2.fillRect(0, 0, cvp.width, cvp.height);
+    const sx = cvp.width / ARENA.w, sy = cvp.height / ARENA.h;
+    c2.fillStyle = m.grass ? m.grass[1] : '#234'; c2.fillRect(0, 0, cvp.width, cvp.height);
+    c2.fillStyle = '#e2e8f0';
+    for (const w of wallsFor(selectedMapId)) c2.fillRect(w.x * sx, w.y * sy, Math.max(1, w.w * sx), Math.max(1, w.h * sy));
   }
   document.getElementById('btn-join').onclick = () => { if (!window.awRequireLogin || window.awRequireLogin()) joinGame(document.getElementById('join-code').value); };
   document.getElementById('join-code').addEventListener('keydown', e => { if (e.key === 'Enter') joinGame(e.target.value); });
@@ -1043,7 +1502,7 @@
     const chosenMaps = mapSelect ? Array.from(mapSelect.selectedOptions).map(o => o.value).filter(id => MAPS.some(m => m.id === id)) : [];
     const mapPool = chosenMaps.length ? chosenMaps : [selectedMapId];
     selectedMapId = mapPool[Math.floor(Math.random() * mapPool.length)];
-    pvpEventClock = 35; pvpEventUntil = 0; pvpEventName = '';
+    pvpEventClock = 35; pvpEventUntil = 0; pvpEventName = ''; pvpEventId = ''; pvpEventLast = '';
     S = newRun(); S.mapId = selectedMapId;
     S.players = [{ id: 'me', name: 'Hôte', x: W/2, y: H/2, hp: S.s.maxHp, s: JSON.parse(JSON.stringify(S.s)), dead: false, invuln: 10, skin: save.equippedSkin, weaponSkin: save.equippedWeaponSkin, trailSkin: save.equippedTrailSkin }];
     S.px = W/2; S.py = H/2;
@@ -1070,7 +1529,11 @@
     refreshMenu();
   };
   document.getElementById('btn-shop').onclick = openShop;
-  document.getElementById('btn-shop-close').onclick = () => { document.getElementById('shop').classList.add('hidden'); refreshMenu(); };
+  document.getElementById('btn-shop-close').onclick = () => { clearInterval(window.__shopTimer); document.getElementById('shop').classList.add('hidden'); refreshMenu(); };
+  const invBtn = document.getElementById('btn-inventory');
+  if (invBtn) invBtn.onclick = openInventory;
+  const invClose = document.getElementById('btn-inv-close');
+  if (invClose) invClose.onclick = () => document.getElementById('inventory').classList.add('hidden');
   document.getElementById('btn-resume').onclick = () => { paused = false; document.getElementById('pause').classList.add('hidden'); };
   document.getElementById('btn-pause-menu').onclick = () => {
     // Quitte proprement la session en ligne avant de revenir au menu principal.
@@ -1099,6 +1562,7 @@
 
   function startRun() {
     document.getElementById('menu').classList.add('hidden');
+    pvpEventClock = 40; pvpEventUntil = 0; pvpEventName = ''; pvpEventId = ''; pvpEventLast = '';
     S = newRun();
     if (S.mp && net.mode === 'host') { S.players = [{ id: 'me', name: 'Hôte', x: W/2, y: H/2, hp: S.s.maxHp, s: JSON.parse(JSON.stringify(S.s)), dead: false, invuln: 10, skin: save.equippedSkin, weaponSkin: save.equippedWeaponSkin, trailSkin: save.equippedTrailSkin }]; }
     else if (!S.mp) spawnWave(); state = 'play'; paused = false; updateHud();
@@ -1117,6 +1581,10 @@
       }
     }
     if (k === 'm') muted = !muted;
+    if (k === 'r' && state === 'play' && S) {
+      const w = getWeapon();
+      if (w.mag && S.reloadT <= 0 && S.ammo < w.mag) { S.reloadT = w.reload; addText(S.px, S.py - 30, 'Rechargement...', '#fbbf24', 13); }
+    }
     if (e.ctrlKey && e.shiftKey && k === 'a') { e.preventDefault(); openAdmin(); }
   });
   addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
