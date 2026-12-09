@@ -968,6 +968,8 @@
       S.wave = d.wave;
       if (d.map && MAPS.some(m => m.id === d.map)) S.mapId = d.map;
       document.getElementById('menu').classList.add('hidden');
+      const vo = document.getElementById('vote'); if (vo) vo.classList.add('hidden');
+      myVote = '';
       state = 'play'; paused = false;
       updateHud();
     }
@@ -998,6 +1000,7 @@
     else if (d.t === 'gold') { save.gold += d.g || 0; persist(); addText(S.px, S.py - 30, '+' + (d.g || 0) + ' 💰', '#fbbf24', 15); }
     else if (d.t === 'wave') { S.wave = d.n; addText(W/2, H/2 - 60, 'VAGUE ' + d.n, '#22d3ee', 26); }
     else if (d.t === 'dead') { const p = S.players.find(p => p.id === d.pid); if (p) { p.dead = true; burst(p.x, p.y, '#ef4444', 20, 220); sfx.hurt(); } }
+    else if (d.t === 'vote') { showVoteOverlay(d.counts, d.names); }
     else if (d.t === 'lobby') {
       const txt = document.getElementById('lobby-players');
       if (txt) txt.textContent = (d.names || []).length + ' joueurs dans le salon';
@@ -1050,6 +1053,7 @@
       }
     }
     for (const c of net.conns) if (c.open) send(c, { t: 'lobby', names });
+    refreshVote();
   }
 
   // ---- Hôte : réception ----
@@ -1080,6 +1084,10 @@
     else if (d.t === 's') {
       const p = S.players.find(p => p.cid === conn);
       if (p && !p.dead) fireVolley(d.a, p.x, p.y, undefined, undefined, p.id, WEAPONS.some(w => w.id === d.w) ? d.w : 'knife');
+    }
+    else if (d.t === 'voteCast') {
+      conn._vote = MAPS.some(m => m.id === d.id) ? d.id : '';
+      refreshVote();
     }
     else if (d.t === 'pg') {
       const g = S.gems.find(g => g.gi === d.gi);
@@ -1792,7 +1800,24 @@
     document.getElementById('menu').classList.remove('hidden');
   }
 
-  document.getElementById('btn-play').onclick = () => { if (!window.awRequireLogin || window.awRequireLogin()) startRun(); };
+  // Solo : l'écran de carte s'ouvre après avoir cliqué sur JOUER.
+  document.getElementById('btn-play').onclick = () => {
+    if (!window.awRequireLogin || window.awRequireLogin()) {
+      document.getElementById('menu').classList.add('hidden');
+      buildMapPicker('solo-maps', false);
+      document.getElementById('map-select').classList.remove('hidden');
+    }
+  };
+  const mapConfirm = document.getElementById('btn-map-confirm');
+  if (mapConfirm) mapConfirm.onclick = () => {
+    document.getElementById('map-select').classList.add('hidden');
+    startRun();
+  };
+  const mapCancel = document.getElementById('btn-map-cancel');
+  if (mapCancel) mapCancel.onclick = () => {
+    document.getElementById('map-select').classList.add('hidden');
+    document.getElementById('menu').classList.remove('hidden');
+  };
   document.getElementById('btn-host').onclick = () => { if (!window.awRequireLogin || window.awRequireLogin()) hostGame(); };
   const mapSelect = document.getElementById('host-map');
   if (mapSelect) {
@@ -1802,7 +1827,7 @@
     drawMapPreview();
   }
   // ---- Sélecteur de cartes en grille avec aperçu pixel art ----
-  const hostMapPool = new Set();
+  const hostVotes = {}; // votes multi : clé = id du votant, valeur = id de carte
   function buildMapPicker(containerId, multi) {
     const box = document.getElementById(containerId);
     if (!box) return;
@@ -1825,20 +1850,21 @@
       desc.textContent = MAP_DESC[m.id] || '';
       d.appendChild(cv); d.appendChild(label); d.appendChild(desc);
       const refresh = () => {
-        const on = multi ? hostMapPool.has(m.id) : selectedMapId === m.id;
+        const on = multi ? hostVotes[containerId === 'host-maps' ? '__host' : 'me'] === m.id : selectedMapId === m.id;
         d.classList.toggle('map-on', on);
       };
       const act = () => {
         if (multi) {
-          if (hostMapPool.has(m.id)) hostMapPool.delete(m.id); else hostMapPool.add(m.id);
-          if (!hostMapPool.size) hostMapPool.add(m.id);
-          selectedMapId = hostMapPool.values().next().value;
-        } else selectedMapId = m.id;
+          hostVotes['__host'] = m.id; // le vote de l'hôte
+          selectedMapId = m.id;
+          refreshVote();
+          return; // pas de préview lobby : le vote décide
+        }
+        selectedMapId = m.id;
         if (mapSelect) for (const opt of mapSelect.options) opt.selected = opt.value === selectedMapId;
         drawMapPreview();
         box.querySelectorAll('.map-card').forEach(c => c.classList.remove('map-on'));
-        if (multi) for (const id of hostMapPool) { const i = MAPS.findIndex(x => x.id === id); if (i >= 0) box.children[i].classList.add('map-on'); }
-        else refresh();
+        refresh();
       };
       d.onclick = act;
       d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
@@ -1848,6 +1874,57 @@
   }
   buildMapPicker('solo-maps', false);
   buildMapPicker('host-maps', true);
+  // ---- Vote des cartes en multijoueur ----
+  let myVote = '';
+  function voteCounts() {
+    const counts = {};
+    for (const k of Object.keys(hostVotes)) {
+      const id = hostVotes[k];
+      if (MAPS.some(m => m.id === id)) counts[id] = (counts[id] || 0) + 1;
+    }
+    for (const c of net.conns) {
+      if (c.open && c._vote && MAPS.some(m => m.id === c._vote)) counts[c._vote] = (counts[c._vote] || 0) + 1;
+    }
+    return counts;
+  }
+  function refreshVote() {
+    const counts = voteCounts();
+    // Côté hôte : mets en surbrillance les cartes votées et diffuse aux invités.
+    const box = document.getElementById('host-maps');
+    if (box) {
+      Array.from(box.children).forEach((c, i) => {
+        c.querySelectorAll('b')[0] && (c.querySelector('b').textContent = MAPS[i].name + (counts[MAPS[i].id] ? '  🗳️ ' + counts[MAPS[i].id] : ''));
+        c.classList.toggle('map-on', hostVotes['__host'] === MAPS[i].id);
+      });
+    }
+    const names = ['Hôte'].concat(net.conns.filter(c => c.open && c._name).map(c => c._name));
+    for (const c of net.conns) if (c.open) send(c, { t: 'vote', counts, names });
+  }
+  function showVoteOverlay(counts, names) {
+    const ov = document.getElementById('vote');
+    if (!ov) return;
+    ov.classList.remove('hidden');
+    const box = document.getElementById('vote-maps');
+    if (!box) return;
+    box.innerHTML = '';
+    for (const m of MAPS) {
+      const d = document.createElement('div');
+      d.className = 'card map-card' + (myVote === m.id ? ' map-on' : ''); d.tabIndex = 0; d.setAttribute('role', 'button');
+      const label = document.createElement('b');
+      label.textContent = m.name + (counts && counts[m.id] ? '  🗳️ ' + counts[m.id] : '');
+      const desc = document.createElement('span');
+      desc.textContent = (MAP_DESC[m.id] || '') + (myVote === m.id ? ' — ton vote ✔' : '');
+      d.appendChild(label); d.appendChild(desc);
+      d.onclick = () => {
+        myVote = m.id;
+        if (net.mode === 'guest' && net.hostConn) send(net.hostConn, { t: 'voteCast', id: m.id });
+        showVoteOverlay(counts, names);
+      };
+      box.appendChild(d);
+    }
+    const st = document.getElementById('vote-status');
+    if (st) st.textContent = (myVote ? 'Ton vote : ' + (MAPS.find(m => m.id === myVote) || {}).name + '. ' : 'Clique sur une carte pour voter. ') + 'Total : ' + (names ? names.length : 1) + ' joueur(s).';
+  }
   function drawMapPreview() {
     const cvp = document.getElementById('map-preview');
     if (!cvp) return;
@@ -1873,7 +1950,15 @@
   document.getElementById('btn-start-mp').onclick = () => {
     if (net.mode !== 'host') return;
     const mapSelect = document.getElementById('host-map');
-    const chosenMaps = hostMapPool.size ? Array.from(hostMapPool) : (mapSelect ? Array.from(mapSelect.selectedOptions).map(o => o.value).filter(id => MAPS.some(m => m.id === id)) : []);
+    // La carte gagnante du vote (égalité → tirage au sort parmi les premières).
+    const counts = voteCounts();
+    let best = [], bestN = -1;
+    for (const id of MAPS.map(m => m.id)) {
+      const n = counts[id] || 0;
+      if (n > bestN) { bestN = n; best = [id]; }
+      else if (n === bestN) best.push(id);
+    }
+    const chosenMaps = best;
     const mapPool = chosenMaps.length ? chosenMaps : [selectedMapId];
     selectedMapId = mapPool[Math.floor(Math.random() * mapPool.length)];
     pvpEventClock = 35; pvpEventUntil = 0; pvpEventName = ''; pvpEventId = ''; pvpEventLast = '';
