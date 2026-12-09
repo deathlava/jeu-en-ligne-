@@ -134,8 +134,6 @@
   La souris est facultative : sans elle, le tir vise automatiquement l’ennemi le plus proche. Tab et Entrée permettent de naviguer dans les menus.<br>
   Survis aux vagues, enchaîne les éliminations, monte en niveau et choisis tes améliorations.</p>
   <p class="stats" id="profile-stats"></p>
-  <p style="color:#cbd5e1;font-weight:bold;margin:0;">Choisis ta carte :</p>
-  <div id="solo-maps" class="upg" style="width:100%;"></div>
   <button id="btn-play">JOUER (solo)</button>
   <button class="ghost" id="btn-host">🌍 HÉBERGER UNE PARTIE EN LIGNE</button>
   <div style="display:flex;gap:10px;align-items:center;">
@@ -164,6 +162,19 @@
   <p class="stats" id="map-desc"></p>
   <button id="btn-start-mp">LANCER LA PARTIE</button>
   <button class="ghost" id="btn-lobby-back">Annuler</button>
+</div>
+
+<div id="map-select" class="overlay hidden">
+  <h2>🗺️ CHOISIS TA CARTE</h2>
+  <div id="solo-maps" class="upg" style="width:100%;"></div>
+  <button id="btn-map-confirm">C'EST PARTI !</button>
+  <button class="ghost" id="btn-map-cancel">Retour</button>
+</div>
+
+<div id="vote" class="overlay hidden">
+  <h2>🗳️ VOTE POUR LA CARTE</h2>
+  <div id="vote-maps" class="upg" style="width:100%;"></div>
+  <p class="stats" id="vote-status">L'hôte lance la partie quand le vote est terminé.</p>
 </div>
 
 <div id="levelup" class="overlay hidden">
@@ -367,4 +378,4 @@
 })();
 </script>
 
-<script src="game.js?v=10"></script>
+<script src="game.js?v=11"></script>
