@@ -1,43 +1,47 @@
-ARÈNE WARRIOR — PIXEL ART / PVP / BOUTIQUE
+ARÈNE WARRIOR — REFONTE PvP / GRANDES CARTES / BOUTIQUE 12H
 
-Lancement : ouvrir index.html dans un navigateur moderne.
+Lancement : ouvrir index.html dans un navigateur moderne (Chrome, Edge, Firefox). Aucun serveur nécessaire.
 
 Commandes clavier :
 - ZQSD ou WASD : déplacement
-- Flèches : viser
-- Espace : attaquer / tirer
+- Flèches ou souris : viser
+- Espace ou clic : tirer
 - Maj : dash
+- R : recharger (armes à munitions)
 - Échap : pause
 - M : activer/désactiver le son
+- Ctrl+Maj+A : panneau admin (mot de passe par défaut : admin123, modifiable dans le panneau)
 
-Modes :
-- Solo : survie contre les ennemis.
-- Multijoueur : PvP entre joueurs, sans monstres ni vagues PvE.
-- L’hôte choisit une carte dans le salon : Jardin fortifié, Ruines souterraines ou Désert oublié.
-- Protection temporaire de 10 secondes au début du match et à l’arrivée d’un joueur.
+MODES
+- Solo : survie contre des vagues d'ennemis (conservé).
+- Multijoueur PvP : héberger ou rejoindre avec un code de salon à 4 lettres (PeerJS, sans serveur). Le mode en ligne ne fonctionne PAS depuis un fichier ouvert en local ou certaines previews : héberge le jeu en ligne (Netlify Drop, ou GitHub Pages en rendant le dépôt public).
 
-Boutique :
-- Couteau : arme de départ gratuite, attaque au corps à corps.
-- Pistolet : 120 pièces.
-- Sniper : 350 pièces.
-- Skins cosmétiques achetables avec l’or ; ils ne changent pas les statistiques.
-- Les armes et skins débloqués sont sauvegardés localement.
+NOUVEAUTÉS DE CETTE VERSION
+- Grandes cartes 2400×1600 (plus grandes que l'écran) avec caméra qui suit le joueur, mini-carte en haut à droite (murs, ennemis, gemmes, joueurs) et limites du monde claires.
+- 6 cartes : Jardin fortifié, Ruines souterraines, Désert oublié, Backrooms Niveau 0, Station gelée, Quartier néon. Aperçu de la carte + description dans le salon, sélection multiple avec tirage au sort, synchronisée en ligne.
+- Murs avec collisions réelles (joueurs, ennemis, balles des deux camps). Contours, structures avec passages, colonnes.
+- 16 armes : couteau, katana, hache, marteau, faux, pistolet, revolver, double pistolet, pistolet-mitrailleur, fusil d'assaut, fusil à pompe, sniper, arbalète, lanceur de glace, arme électrique, arme à plasma (légendaire). Munitions, rechargement (R), cadence, dispersion et plombs multiples équilibrés.
+- Événements aléatoires synchronisés : SURVITESSE, BROUILLARD, PANNE GÉNÉRALE, GRAVITÉ LUNAIRE, DOUBLE DÉGÂTS, ZONE DANGEREUSE, CAISSES SURPRISE (détruisibles : or + gemmes). Annoncés à tous les joueurs.
+- Monnaies : or (parties) + gemmes (boss, caisses, défis, victoires PvP).
+- Boutique avec rotation toutes les 12 h (identique pour tous, calculée sur l'heure), compte à rebours, 3 objets légendaires en gemmes, historique des achats.
+- Inventaire (bouton 🎒) : onglets armes / skins / finitions d'armes / effets / légendaires, équiper en un clic, sauvegardé.
+- Progression : niveau d'arène, XP, titres, défis quotidiens (3) et hebdomadaires (2) récompensés en gemmes, historique des 10 dernières parties.
+- Protection de 10 secondes au début du match, affichée autour de chaque joueur.
 
-Le multijoueur utilise PeerJS et nécessite une connexion Internet. Le ZIP ne publie pas automatiquement la version sur GitHub.
+BUGS CORRIGÉS
+- Les boutons du menu ne répondaient pas dans l'ancienne version publiée (script coupé) : corrigé.
+- La visée à la souris ne suivait pas la caméra : corrigé.
+- Le dash et la pause fonctionnent de façon cohérente avec les murs.
+- Les balles ennemies sont aussi bloquées par les murs.
 
-\nMISE A JOUR BACKROOMS / CARTES / EVENEMENTS
-- Ajout de la carte Backrooms — Niveau 0, avec moquette jaune, murs de bureaux et éclairages fluorescents en pixel art.
-- Ajout des cartes Station gelée et Quartier néon.
-- L'hôte peut sélectionner plusieurs cartes dans le salon (Ctrl-clic), puis une carte est choisie aléatoirement au lancement de chaque match.
-- Ajout d'un événement temporaire de survitesse annoncé à l'hôte pendant les matchs PvP.
-- Le PvP reste sans ennemis PvE. Les armes et skins de la boutique restent séparés des statistiques.
+DÉPLOIEMENT EN LIGNE (pour jouer avec tes potes)
+1. Netlify Drop (le plus simple) : va sur https://app.netlify.com/drop et glisse-dépose le dossier (index.html + game.js). Tu obtiens un lien public immédiatement.
+2. GitHub Pages : rends le dépôt public, puis Settings > Pages > branche main. Lien : https://<ton-compte>.github.io/<depot>/.
+Aucun serveur à déployer : le multijoueur passe par le broker public PeerJS.
 
-
-COMPTE LOCAL ET SAUVEGARDES (VERSION ACTUELLE)
-- Création d'un compte local avec pseudo, adresse e-mail et mot de passe.
-- Connexion et option « Se souvenir de moi ».
-- Les sauvegardes de progression sont séparées par compte sur ce navigateur.
-- Le mot de passe est stocké sous forme d'empreinte SHA-256 locale, pas en clair.
-- Export et import manuels de la progression en fichier JSON pour changer d'ordinateur.
-- Limites importantes : aucun serveur ni base de données n'est inclus. Le compte n'existe que dans ce navigateur ; effacer ses données peut faire perdre les comptes et sauvegardes locales. L'adresse e-mail n'est pas vérifiée et la réinitialisation du mot de passe par e-mail n'est pas disponible. Les profils publics, amis et classements mondiaux/entre amis ne peuvent pas fonctionner sans backend en ligne. Ne réutilise pas un mot de passe important sur cette version locale.
-\nCORRECTION MENU PAUSE\n- Le menu Échap propose maintenant « Retour au menu principal ».\n- En multijoueur, cette action ferme la connexion de la session avant le retour au menu.\n\nCOSMETIQUES\n- Les skins de personnage changent la tenue/couleur du personnage.\n- Les apparences d'armes changent la finition de l'arme visible à côté du personnage.\n- Les effets de tir changent la couleur des projectiles.\n- Les cosmétiques sont purement visuels et sont sauvegardés par compte local. En PvP, les tenues, armes cosmétiques et effets sélectionnés sont transmis aux autres joueurs dans les données de présence.\n
+FONCTIONNALITÉS NON TERMINÉES (honnêteté)
+- Escaliers / plateformes à plusieurs niveaux : non implémenté (le jeu reste en 2D vue de dessus).
+- Classement global entre tous les joueurs : impossible sans serveur ; l'historique local et le score de salon restent disponibles.
+- La rotation de la boutique est calculée sur l'heure de chaque joueur : identique pour tous en pratique, mais un vrai contrôle serveur serait plus sûr.
+- Le rechargement de l'invité n'est pas visible par l'hôte (l'hôte calcule les dégâts, donc aucune triche possible).
+- Le panneau admin est protégé côté client uniquement : un joueur technique peut contourner un mot de passe présent dans le code. Pour une vraie exclusivité, il faudrait un serveur.
