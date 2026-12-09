@@ -282,7 +282,7 @@
       net.mode = 'host';
       netStatus('Salon prêt ! Partage le code.');
       document.getElementById('room-code').textContent = net.code;
-      document.getElementById('lobby-players').textContent = 'Joueurs : Toi (hôte)';
+      refreshLobby();
       document.getElementById('menu').classList.add('hidden');
       document.getElementById('lobby').classList.remove('hidden');
       netInfo('🌍 Hôte — Salon <b>' + net.code + '</b>');
@@ -292,7 +292,7 @@
         net.conns.push(conn);
         conn._name = 'Joueur ' + (net.conns.length + 1);
         conn.on('data', d => onHostData(conn, d));
-        conn.on('close', () => { net.conns = net.conns.filter(c => c !== conn); if (S && S.mp) { const p = S.players.find(p => p.cid === conn); if (p) p.dead = true; } });
+        conn.on('close', () => { net.conns = net.conns.filter(c => c !== conn); if (S && S.mp) { const p = S.players.find(p => p.cid === conn); if (p) p.dead = true; } refreshLobby(); });
       });
     });
     net.peer.on('error', e => netStatus('Erreur réseau : ' + e.type));
@@ -396,6 +396,7 @@
   }
   function burst(x, y, color, n = 8, sp = 160) {
     if (!S) return;
+    if (S.parts.length > 350) S.parts.splice(0, S.parts.length - 350); // plafond de particules
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.28;
       S.parts.push({ x, y, vx: Math.cos(a) * sp * Math.random(), vy: Math.sin(a) * sp * Math.random(), life: .35 + Math.random() * .2, c: color });
@@ -637,6 +638,12 @@
       const a = Math.atan2(tg.y - e.y, tg.x - e.x);
       const d = Math.hypot(tg.x - e.x, tg.y - e.y);
       const er = Math.max(6, e.r * 0.6);
+      // Hors écran : déplacement simple sans sondes de murs (économie CPU majeure).
+      if (e.x < cam.x - 900 || e.x > cam.x + W + 900 || e.y < cam.y - 700 || e.y > cam.y + H + 700) {
+        e.x += Math.cos(a) * e.speed * 0.6 * dt; e.y += Math.sin(a) * e.speed * 0.6 * dt;
+        if (e.fireT !== undefined) e.fireT = Math.max(e.fireT, 0.6);
+        continue;
+      }
       // Si un ennemi se retrouve coincé dans un mur, on le replace.
       if (wallAt(e.x, e.y, er)) { const sp = edgeSpawn(e.r, 0); e.x = sp.x; e.y = sp.y; }
       // Déplacement axe par axe + contournement des murs (ils ne restent plus bloqués).
@@ -989,6 +996,19 @@
     else if (d.t === 'gold') { save.gold += d.g || 0; persist(); addText(S.px, S.py - 30, '+' + (d.g || 0) + ' 💰', '#fbbf24', 15); }
     else if (d.t === 'wave') { S.wave = d.n; addText(W/2, H/2 - 60, 'VAGUE ' + d.n, '#22d3ee', 26); }
     else if (d.t === 'dead') { const p = S.players.find(p => p.id === d.pid); if (p) { p.dead = true; burst(p.x, p.y, '#ef4444', 20, 220); sfx.hurt(); } }
+    else if (d.t === 'lobby') {
+      const txt = document.getElementById('lobby-players');
+      if (txt) txt.textContent = (d.names || []).length + ' joueurs dans le salon';
+      const list = document.getElementById('lobby-players-list');
+      if (list) { list.innerHTML = ''; for (const n of d.names || []) { const el = document.createElement('div'); el.className = 'card'; el.innerHTML = `<b>🟢 ${n}</b><span>Dans le salon</span>`; list.appendChild(el); } }
+    }
+    else if (d.t === 'gift') {
+      if (d.kind === 'gold') { save.gold += d.v; addText(S.px, S.py - 34, '+' + d.v + ' 💰 (admin)', '#fbbf24', 16); }
+      else if (d.kind === 'gems') { save.gems = (save.gems || 0) + d.v; addText(S.px, S.py - 34, '+' + d.v + ' 💎 (admin)', '#67e8f9', 16); }
+      else if (d.kind === 'weapon') { if (!save.unlockedWeapons.includes(d.w)) save.unlockedWeapons.push(d.w); save.equippedWeapon = d.w; S.ammo = getWeapon().mag || S.ammo; S.reloadT = 0; addText(S.px, S.py - 34, '🎁 ' + getWeapon().name + ' (admin)', '#f472b6', 16); }
+      else if (d.kind === 'ammo') { S.ammo = getWeapon().mag || S.ammo; S.reloadT = 0; addText(S.px, S.py - 34, '🔁 Rechargé (admin)', '#a7f3d0', 14); }
+      persist();
+    }
     else if (d.t === 'over') { state = 'over'; persistRun(); document.getElementById('go-title').textContent = d.winner ? '🏆 Victoire : ' + d.winner : 'FIN DE PARTIE'; document.getElementById('go-stats').textContent = 'Match PvP terminé.'; document.getElementById('gameover').classList.remove('hidden'); }
   }
 
@@ -1003,13 +1023,40 @@
     persist();
   }
 
+  // ---- Salon : liste des joueurs en direct ----
+  function lobbyNames() {
+    return ['Toi (hôte)'].concat(net.conns.filter(c => c.open && c._name).map(c => c._name));
+  }
+  function refreshLobby() {
+    const names = lobbyNames();
+    const txt = document.getElementById('lobby-players');
+    if (txt) txt.textContent = names.length > 1 ? names.length + ' joueurs connectés' : 'En attente de joueurs...';
+    const list = document.getElementById('lobby-players-list');
+    if (list) {
+      list.innerHTML = '';
+      for (const n of names) {
+        const d = document.createElement('div');
+        d.className = 'card';
+        d.innerHTML = `<b>🟢 ${n}</b><span>${n.startsWith('Toi') ? 'Prêt' : 'Connecté au salon'}</span>`;
+        list.appendChild(d);
+      }
+      if (names.length < 2) {
+        const d = document.createElement('div');
+        d.className = 'card';
+        d.innerHTML = `<b>⏳ En attente...</b><span>Envoie le code du salon à tes potes</span>`;
+        list.appendChild(d);
+      }
+    }
+    for (const c of net.conns) if (c.open) send(c, { t: 'lobby', names });
+  }
+
   // ---- Hôte : réception ----
   function onHostData(conn, d) {
     if (!S) {
       if (d.t === 'hello') {
         conn._name = d.name; conn._skin = SKINS.some(x => x.id === d.skin) ? d.skin : 'cyan'; conn._weaponSkin = WEAPON_SKINS.some(x => x.id === d.weaponSkin) ? d.weaponSkin : 'steel'; conn._trailSkin = TRAIL_SKINS.some(x => x.id === d.trailSkin) ? d.trailSkin : 'classic';
         const lobbyList = document.getElementById('lobby-players');
-        if (lobbyList) lobbyList.textContent = 'Joueurs : Toi (hôte) + ' + net.conns.filter(c => c.open && c._name).length;
+        if (lobbyList) refreshLobby();
       }
       return;
     }
@@ -1670,6 +1717,29 @@
     document.getElementById('admin-panel').classList.toggle('hidden', !adminAuthed);
     if (adminAuthed) document.getElementById('admin-log').textContent = save.abuseLog.join('\n') || 'Aucune action enregistrée.';
   }
+  // Offre un cadeau à un joueur du match (ou à soi si vide / introuvable).
+  function giveGift(kind, v) {
+    if (!S) return alert('Lance une partie d\'abord.');
+    const nm = ((document.getElementById('gift-player') || {}).value || '').trim().toLowerCase();
+    let p = nm ? S.players.find(q => (q.name || '').toLowerCase().includes(nm)) : S.players.find(q => q.id === (S.localPid || 'me'));
+    if (!p) p = S.players.find(q => q.id === (S.localPid || 'me'));
+    if (!p) return alert('Aucun joueur trouvé.');
+    alog('🎁 Cadeau ' + kind + ' → ' + (p.name || p.id));
+    if (p.id === (S.localPid || 'me')) {
+      if (kind === 'gold') { S.gold += v; addText(S.px, S.py - 34, '+' + v + ' 💰', '#fbbf24', 16); }
+      else if (kind === 'gems') { save.gems = (save.gems || 0) + v; persist(); addText(S.px, S.py - 34, '+' + v + ' 💎', '#67e8f9', 16); }
+      else if (kind === 'heal') { S.hp = S.s.maxHp; if (S.mp && S.players[0]) S.players[0].hp = S.players[0].s.maxHp; addText(S.px, S.py - 34, '❤️ Soin complet', '#f87171', 16); }
+      else if (kind === 'weapon') { if (!save.unlockedWeapons.includes(v)) save.unlockedWeapons.push(v); save.equippedWeapon = v; S.ammo = getWeapon().mag || S.ammo; S.reloadT = 0; persist(); addText(S.px, S.py - 34, '🎁 Plasma !', '#f472b6', 16); }
+      else if (kind === 'ammo') { S.ammo = getWeapon().mag || S.ammo; S.reloadT = 0; addText(S.px, S.py - 34, '🔁 Rechargé', '#a7f3d0', 14); }
+    } else if (p.cid && p.cid.open) {
+      if (kind === 'heal') { p.hp = p.s.maxHp; } // appliqué côté hôte, visible par tous
+      else if (kind === 'weapon') p.cid.send({ t: 'gift', kind: 'weapon', w: v });
+      else if (kind === 'gold') p.cid.send({ t: 'gift', kind: 'gold', v });
+      else if (kind === 'gems') p.cid.send({ t: 'gift', kind: 'gems', v });
+      else if (kind === 'ammo') p.cid.send({ t: 'gift', kind: 'ammo' });
+    }
+  }
+
   const ADMIN_ACTIONS = {
     gold:    () => { if (S) S.gold += 1000; else { save.gold += 1000; persist(); } alog('💰 +1000 or'); },
     gems:    () => { save.gems = (save.gems || 0) + 10; persist(); alog('💎 +10 gemmes'); },
@@ -1681,6 +1751,12 @@
     heal:    () => { if (!S) return alert('Lance une partie d\'abord.'); S.hp = S.s.maxHp; alog('❤️ Soin complet'); },
     pass:    () => { const p = prompt('Nouveau mot de passe admin :'); if (p) { save.adminPass = p; persist(); alog('🔑 Mot de passe admin modifié'); } },
     log:     () => { document.getElementById('admin-log').textContent = save.abuseLog.join('\n') || 'Aucune action enregistrée.'; },
+    // ---- Cadeaux à un joueur (nom exact, vide = toi) ----
+    giftGold: () => giveGift('gold', 1000),
+    giftGems: () => giveGift('gems', 10),
+    giftHeal: () => giveGift('heal'),
+    giftWeapon: () => giveGift('weapon', 'plasma'),
+    giftAmmo: () => giveGift('ammo'),
   };
 
   // ---- UI ----
