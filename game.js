@@ -359,24 +359,35 @@
     const w = S.wave;
     const n = 4 + w * 2 + Math.floor(w * w * 0.3);
     for (let i = 0; i < Math.min(n, 60); i++) {
-      const side = Math.floor(Math.random() * 4);
-      let x, y;
-      do {
-        x = side < 2 ? ARENA.x + Math.random() * ARENA.w : (side === 2 ? ARENA.x : ARENA.x + ARENA.w);
-        y = side < 2 ? (side === 0 ? ARENA.y : ARENA.y + ARENA.h) : ARENA.y + Math.random() * ARENA.h;
-      } while (Math.hypot(x - S.px, y - S.py) < 180);
+      const { x, y } = edgeSpawn(26, 180);
       const roll = Math.random();
       if (w >= 3 && roll < 0.2) S.enemies.push({ type: 'runner', x, y, r: 10, hp: 14 * (1 + w * 0.3), maxHp: 14 * (1 + w * 0.3), speed: 130 + w * 8, color: '#fb923c' });
       else if (w >= 5 && roll > 0.82) S.enemies.push({ type: 'shooter', x, y, r: 13, hp: 26 * (1 + w * 0.3), maxHp: 26 * (1 + w * 0.3), speed: 60 + w * 3, color: '#a78bfa', fireT: 1 + Math.random() * 2 });
       else S.enemies.push({ type: 'chaser', x, y, r: 14 + Math.random() * 8, hp: 20 * (1 + w * 0.35), maxHp: 20 * (1 + w * 0.35), speed: 60 + w * 6 + Math.random() * 40, color: '#f87171' });
     }
     if (w % 5 === 0) {
-      let bx, by;
-      do { bx = ARENA.x + Math.random() * ARENA.w; by = ARENA.y + Math.random() * ARENA.h; } while (Math.hypot(bx - S.px, by - S.py) < 250);
+      const { x: bx, y: by } = edgeSpawn(46, 250);
       S.enemies.push({ type: 'boss', x: bx, y: by, r: 34, hp: 60 * (1 + w * 0.4), maxHp: 60 * (1 + w * 0.4), speed: 55 + w * 3, color: '#ef4444', boss: true });
       sfx.boss(); doShake(8, 0.4);
       addText(W/2, H/2 - 40, '⚠️ BOSS !', '#ef4444', 30);
     }
+  }
+
+  // Point d'apparition sur le pourtour de la carte, À L'INTÉRIEUR des murs d'enceinte.
+  function edgeSpawn(r, minDist) {
+    const m = 70;
+    for (let i = 0; i < 300; i++) {
+      const side = Math.floor(Math.random() * 4);
+      let x, y;
+      if (side === 0) { x = m + Math.random() * (ARENA.w - 2 * m); y = m; }
+      else if (side === 1) { x = m + Math.random() * (ARENA.w - 2 * m); y = ARENA.h - m; }
+      else if (side === 2) { x = m; y = m + Math.random() * (ARENA.h - 2 * m); }
+      else { x = ARENA.w - m; y = m + Math.random() * (ARENA.h - 2 * m); }
+      if (wallAt(x, y, r + 8)) continue;
+      if (minDist && Math.hypot(x - S.px, y - S.py) < minDist) continue;
+      return { x, y };
+    }
+    return spawnPoint(minDist);
   }
 
   function nearestTarget(e) {
@@ -566,13 +577,27 @@
 
     // Ennemis
     for (const e of S.enemies) {
-      const ogx = e.x, ogy = e.y;
       const tg = nearestTarget(e);
       const a = Math.atan2(tg.y - e.y, tg.x - e.x);
       const d = Math.hypot(tg.x - e.x, tg.y - e.y);
+      const er = Math.max(6, e.r * 0.6);
+      // Si un ennemi se retrouve coincé dans un mur, on le replace.
+      if (wallAt(e.x, e.y, er)) { const sp = edgeSpawn(e.r, 0); e.x = sp.x; e.y = sp.y; }
+      // Déplacement axe par axe + contournement des murs (ils ne restent plus bloqués).
+      const stepEnemy = (mx, my) => {
+        let moved = false;
+        if (!wallAt(e.x + mx, e.y, er)) { e.x += mx; moved = true; }
+        if (!wallAt(e.x, e.y + my, er)) { e.y += my; moved = true; }
+        if (!moved && (mx || my)) {
+          const s2 = e.slide || (e.slide = Math.random() < 0.5 ? 1 : -1);
+          const px = -my * s2, py = mx * s2;
+          if (!wallAt(e.x + px, e.y + py, er)) { e.x += px; e.y += py; }
+          else if (!wallAt(e.x - px, e.y - py, er)) { e.x -= px; e.y -= py; e.slide = -s2; }
+        }
+      };
       if (e.type === 'shooter') {
-        if (d > 260) { e.x += Math.cos(a) * e.speed * dt; e.y += Math.sin(a) * e.speed * dt; }
-        else if (d < 180) { e.x -= Math.cos(a) * e.speed * 0.7 * dt; e.y -= Math.sin(a) * e.speed * 0.7 * dt; }
+        if (d > 260) stepEnemy(Math.cos(a) * e.speed * dt, Math.sin(a) * e.speed * dt);
+        else if (d < 180) stepEnemy(-Math.cos(a) * e.speed * 0.7 * dt, -Math.sin(a) * e.speed * 0.7 * dt);
         e.fireT -= dt;
         if (e.fireT <= 0 && d < 420) {
           S.ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, life: 3 });
@@ -580,12 +605,10 @@
         }
       } else {
         const wob = e.type === 'runner' ? Math.sin(S.t * 8 + e.r) * 0.35 : 0;
-        e.x += Math.cos(a + wob) * e.speed * dt;
-        e.y += Math.sin(a + wob) * e.speed * dt;
+        stepEnemy(Math.cos(a + wob) * e.speed * dt, Math.sin(a + wob) * e.speed * dt);
       }
-      e.x = Math.max(ARENA.x, Math.min(ARENA.x + ARENA.w, e.x));
-      e.y = Math.max(ARENA.y, Math.min(ARENA.y + ARENA.h, e.y));
-      if (wallAt(e.x, e.y, e.r * 0.6)) { e.x = ogx; e.y = ogy; }
+      e.x = Math.max(ARENA.x + er, Math.min(ARENA.x + ARENA.w - er, e.x));
+      e.y = Math.max(ARENA.y + er, Math.min(ARENA.y + ARENA.h - er, e.y));
       // contact
       if (!S.mp) {
         if (d < e.r + 14 && S.dashing <= 0) {
@@ -1029,6 +1052,58 @@
       ctx.globalAlpha=.75;ctx.fillStyle='#e879f9';ctx.fillRect(165,120,5,85);ctx.fillRect(780,350,5,85);
       ctx.fillStyle='#22d3ee';ctx.fillRect(430,470,100,5);ctx.globalAlpha=1;
     }
+    // Murs intérieurs de la carte (avant : collisions seulement, jamais dessinés).
+    {
+      const shade = (hex, k) => {
+        const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+        const f = k < 0 ? 0 : 255, q = Math.abs(k);
+        return 'rgb(' + Math.round((f - r) * q + r) + ',' + Math.round((f - g) * q + g) + ',' + Math.round((f - b) * q + b) + ')';
+      };
+      const base = mapStyle.wall, light = shade(base, .3), mid = shade(base, -.18), dark = shade(base, -.42), edge = shade(base, -.68);
+      const kind = mapStyle.id === 'backrooms' ? 'paper' : mapStyle.id === 'ice' ? 'ice' : mapStyle.id === 'neon' ? 'neon' : 'brick';
+      for (const w of wallsFor(S ? S.mapId : selectedMapId)) {
+        if (w.x < 0 || w.y < 0 || w.x >= ARENA.w || w.y >= ARENA.h) continue; // l'enceinte est dessinée plus bas
+        if (w.w < 1 || w.h < 1) continue;
+        if (w.x + w.w < cam.x - 40 || w.x > cam.x + W + 40 || w.y + w.h < cam.y - 40 || w.y > cam.y + H + 40) continue;
+        const fh = Math.min(10, Math.floor(w.h * 0.35)), th = w.h - fh;
+        // ombre portée
+        ctx.fillStyle = 'rgba(0,0,0,.30)'; ctx.fillRect(w.x + 7, w.y + 9, w.w, w.h);
+        // face avant (épaisseur)
+        ctx.fillStyle = dark; ctx.fillRect(w.x, w.y + th, w.w, fh);
+        ctx.fillStyle = edge; ctx.fillRect(w.x, w.y + w.h - 2, w.w, 2);
+        // dessus
+        ctx.save(); ctx.beginPath(); ctx.rect(w.x, w.y, w.w, th); ctx.clip();
+        ctx.fillStyle = base; ctx.fillRect(w.x, w.y, w.w, th);
+        if (kind === 'brick') {
+          ctx.fillStyle = mid;
+          for (let yy = w.y, row = 0; yy < w.y + th; yy += 14, row++) {
+            ctx.fillRect(w.x, yy, w.w, 2);
+            for (let xx = w.x + (row % 2 ? 14 : 0); xx < w.x + w.w; xx += 28) ctx.fillRect(xx, yy, 2, 14);
+          }
+          ctx.fillStyle = 'rgba(255,255,255,.07)';
+          for (let yy = w.y + 2, row = 0; yy < w.y + th; yy += 14, row++) for (let xx = w.x + (row % 2 ? 14 : 0) + 2; xx < w.x + w.w; xx += 28) { if (((xx * 7 + yy * 13) & 7) < 3) ctx.fillRect(xx, yy, 24, 10); }
+        } else if (kind === 'paper') {
+          ctx.fillStyle = mid; for (let xx = w.x + 6; xx < w.x + w.w; xx += 12) ctx.fillRect(xx, w.y, 3, th);
+          ctx.fillStyle = shade(base, -.3); ctx.fillRect(w.x, w.y + th - 5, w.w, 5);
+        } else if (kind === 'ice') {
+          ctx.fillStyle = 'rgba(255,255,255,.35)';
+          for (let xx = w.x - th; xx < w.x + w.w; xx += 34) { ctx.beginPath(); ctx.moveTo(xx, w.y + th); ctx.lineTo(xx + 10, w.y + th); ctx.lineTo(xx + 10 + th, w.y); ctx.lineTo(xx + th, w.y); ctx.fill(); }
+        } else {
+          ctx.fillStyle = shade(base, -.25); ctx.fillRect(w.x, w.y, w.w, th);
+          ctx.fillStyle = mid; for (let yy = w.y + 8; yy < w.y + th; yy += 16) ctx.fillRect(w.x, yy, w.w, 2);
+        }
+        ctx.restore();
+        // reflet et contour
+        ctx.fillStyle = light; ctx.fillRect(w.x, w.y, w.w, 3); ctx.fillRect(w.x, w.y, 3, th);
+        ctx.strokeStyle = edge; ctx.lineWidth = 2; ctx.strokeRect(w.x + 1, w.y + 1, w.w - 2, w.h - 2);
+        if (kind === 'neon') {
+          ctx.save(); ctx.shadowColor = mapStyle.accent; ctx.shadowBlur = 14; ctx.strokeStyle = mapStyle.accent; ctx.lineWidth = 2;
+          ctx.strokeRect(w.x + 2, w.y + 2, w.w - 4, th - 4); ctx.restore();
+        }
+        if (w.col) { ctx.fillStyle = light; ctx.fillRect(w.x + 6, w.y + 6, w.w - 12, 4); ctx.strokeStyle = edge; ctx.lineWidth = 2; ctx.strokeRect(w.x + 6, w.y + 6, w.w - 12, th - 12); }
+      }
+      ctx.lineWidth = 1;
+    }
     // Murs de pierre en blocs, avec joints sombres et créneaux discrets.
     const brick = (x,y,w,h) => { ctx.fillStyle=mapStyle.wall;ctx.fillRect(x,y,w,h);ctx.fillStyle='#718078';ctx.fillRect(x+1,y+1,w-2,2);ctx.fillStyle='#263a34';ctx.fillRect(x,y+h-3,w,3);ctx.fillRect(x+w-2,y,2,h); };
     ctx.fillStyle='#1b2926'; ctx.fillRect(ARENA.x-10,ARENA.y-18,ARENA.w+20,26);
@@ -1210,18 +1285,24 @@
   // ---- Boutique : armes et apparences ----
   function openShop() {
     const list = document.getElementById('shop-list');
+    const scrollKeep = list.scrollTop; // garde la position de défilement après un achat
     document.getElementById('shop-gold').textContent = save.gold;
     const gemsEl = document.getElementById('shop-gems');
     if (gemsEl) gemsEl.textContent = save.gems || 0;
     list.innerHTML = '';
-    // ---- Rotation 12h ----
+    // ---- Rotation quotidienne ----
     const rotHead = document.createElement('div');
     rotHead.style.width = '100%';
-    rotHead.innerHTML = `<h3 style="color:#a78bfa;"> Rotation 12h </h3><p class="stats" id="shop-timer"></p>`;
+    rotHead.innerHTML = `<h3 style="color:#a78bfa;">🗓️ OFFRES DU JOUR</h3><p class="stats" id="shop-timer"></p>`;
     list.appendChild(rotHead);
     const timerEl = rotHead.querySelector('#shop-timer');
     const fmt = s => Math.floor(s / 3600) + 'h ' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + 'm ' + String(Math.floor(s % 60)).padStart(2, '0') + 's';
-    const tick = () => { const el = document.getElementById('shop-timer'); if (el) el.textContent = 'Nouvelle sélection dans : ' + fmt(shopSecondsLeft()); };
+    const openSlot = shopSlot();
+    const tick = () => {
+      const el = document.getElementById('shop-timer');
+      if (el) el.textContent = 'Nouvelle sélection dans : ' + fmt(shopSecondsLeft());
+      if (shopSlot() !== openSlot && !document.getElementById('shop').classList.contains('hidden')) openShop(); // changement de jour
+    };
     tick();
     clearInterval(window.__shopTimer);
     window.__shopTimer = setInterval(tick, 1000);
@@ -1294,6 +1375,7 @@
     addCosmeticSection('APPARENCES DES ARMES', WEAPON_SKINS, 'unlockedWeaponSkins', 'equippedWeaponSkin', 'unlockedWeaponSkins', 'Couleur et finition de l’arme');
     addCosmeticSection('EFFETS DE TIR', TRAIL_SKINS, 'unlockedTrailSkins', 'equippedTrailSkin', 'unlockedTrailSkins', 'Couleur des projectiles');
     document.getElementById('shop').classList.remove('hidden');
+    list.scrollTop = scrollKeep;
   }
 
   // ---- Boutique à rotation 12h + objets légendaires ----
@@ -1303,13 +1385,14 @@
     { id: 'plasma', name: 'Arme à plasma', kind: 'weapon', price: 60, cur: 'gem', desc: 'Arme légendaire • boules d’énergie lentes' },
   ];
   const RAINBOW = ['#f87171', '#fbbf24', '#a3e635', '#22d3ee', '#a78bfa', '#f472b6'];
-  function shopSlot() { return Math.floor(Date.now() / (12 * 3600 * 1000)); }
+  // Une nouvelle sélection chaque jour (minuit UTC, identique pour tous les joueurs).
+  function shopSlot() { return Math.floor(Date.now() / 86400000); }
   function shopRotation() {
     const rng = seededRng('shop-' + shopSlot());
     const pool = [...WEAPONS.filter(w => w.cost > 0), ...SKINS.filter(s => s.cost > 0), ...TRAIL_SKINS.filter(s => s.cost > 0)];
     const picks = [];
     const used = new Set();
-    while (picks.length < 5 && used.size < pool.length) {
+    while (picks.length < 6 && used.size < pool.length) {
       const it = pool[Math.floor(rng() * pool.length)];
       if (used.has(it.id)) continue;
       used.add(it.id); picks.push(it);
@@ -1318,7 +1401,7 @@
   }
   function shopSecondsLeft() {
     const slot = shopSlot();
-    return Math.max(0, Math.floor((slot + 1) * 12 * 3600 * 1000 - Date.now()) / 1000 | 0);
+    return Math.max(0, Math.ceil(((slot + 1) * 86400000 - Date.now()) / 1000));
   }
   function legendaryOwned(id) { return save.unlockedLegendary.includes(id); }
   function grantLegendary(it) {

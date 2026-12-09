@@ -31,6 +31,12 @@
   button:hover, button:focus-visible { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 #713f12; outline: 3px solid #67e8f9; outline-offset: 3px; }
   button.ghost { background: #1b2334; color: #cbd5e1; font-size: 14px; padding: 10px 20px; box-shadow: none; font-weight: 600; }
   .upg { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; max-width: 900px; }
+  /* Boutique : liste défilante, titre et bouton Fermer toujours visibles */
+  #shop { justify-content: flex-start; padding-bottom: 14px; }
+  #shop-list { flex: 1 1 auto; min-height: 0; width: min(960px, 100%); max-width: none; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth; padding: 8px 10px 16px; align-content: flex-start; scrollbar-width: thin; scrollbar-color: #facc15 #1b2334; -webkit-overflow-scrolling: touch; }
+  #shop-list::-webkit-scrollbar { width: 10px; }
+  #shop-list::-webkit-scrollbar-track { background: #1b2334; border-radius: 6px; }
+  #shop-list::-webkit-scrollbar-thumb { background: #facc15; border: 2px solid #1b2334; border-radius: 6px; }
   .card {
     background: #1e293b; border: 3px solid #475569; border-radius: 0;
     padding: 20px 18px; width: 200px; cursor: pointer; transition: .15s;
@@ -146,7 +152,7 @@
 
 <div id="shop" class="overlay hidden">
   <h2>🛒 BOUTIQUE</h2>
-  <p>Or : <b id="shop-gold" style="color:#fbbf24;">0</b> · Gemmes : <b id="shop-gems" style="color:#67e8f9;">0</b> — la sélection du haut change toutes les 12 h. Les objets légendaires s’achètent avec des gemmes (gagnées en jouant : boss, caisses, défis, victoires PvP).</p>
+  <p>Or : <b id="shop-gold" style="color:#fbbf24;">0</b> · Gemmes : <b id="shop-gems" style="color:#67e8f9;">0</b> — la sélection du haut change tous les jours. Les objets légendaires s’achètent avec des gemmes (gagnées en jouant : boss, caisses, défis, victoires PvP).</p>
   <div class="upg" id="shop-list"></div>
   <button class="ghost" id="btn-shop-close">Fermer</button>
 </div>

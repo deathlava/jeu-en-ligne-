@@ -1,4 +1,4 @@
-ARÈNE WARRIOR — REFONTE PvP / GRANDES CARTES / BOUTIQUE 12H
+ARÈNE WARRIOR — REFONTE PvP / GRANDES CARTES / BOUTIQUE DU JOUR
 
 Lancement : ouvrir index.html dans un navigateur moderne (Chrome, Edge, Firefox). Aucun serveur nécessaire.
 
@@ -23,7 +23,7 @@ NOUVEAUTÉS DE CETTE VERSION
 - 16 armes : couteau, katana, hache, marteau, faux, pistolet, revolver, double pistolet, pistolet-mitrailleur, fusil d'assaut, fusil à pompe, sniper, arbalète, lanceur de glace, arme électrique, arme à plasma (légendaire). Munitions, rechargement (R), cadence, dispersion et plombs multiples équilibrés.
 - Événements aléatoires synchronisés : SURVITESSE, BROUILLARD, PANNE GÉNÉRALE, GRAVITÉ LUNAIRE, DOUBLE DÉGÂTS, ZONE DANGEREUSE, CAISSES SURPRISE (détruisibles : or + gemmes). Annoncés à tous les joueurs.
 - Monnaies : or (parties) + gemmes (boss, caisses, défis, victoires PvP).
-- Boutique avec rotation toutes les 12 h (identique pour tous, calculée sur l'heure), compte à rebours, 3 objets légendaires en gemmes, historique des achats.
+- Boutique avec rotation quotidienne (minuit UTC) (identique pour tous, calculée sur l'heure), compte à rebours, 3 objets légendaires en gemmes, historique des achats.
 - Inventaire (bouton 🎒) : onglets armes / skins / finitions d'armes / effets / légendaires, équiper en un clic, sauvegardé.
 - Progression : niveau d'arène, XP, titres, défis quotidiens (3) et hebdomadaires (2) récompensés en gemmes, historique des 10 dernières parties.
 - Protection de 10 secondes au début du match, affichée autour de chaque joueur.
