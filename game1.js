@@ -1,4 +1,3 @@
-(() => {
   const cv = document.getElementById('game');
   const ctx = cv.getContext('2d');
   cv.width = 960; cv.height = 600;
