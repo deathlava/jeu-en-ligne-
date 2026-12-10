@@ -3,10 +3,12 @@
 (() => {
   const cv = document.getElementById('game');
   const ctx = cv.getContext('2d');
-  cv.width = 480; cv.height = 300;
-  ctx.imageSmoothingEnabled = false;
-  ctx.scale(0.5, 0.5);
   const W = 960, H = 600;
+  // Netteté : le canvas est rendu à la résolution physique réelle de l'écran (plus de flou).
+  const DPR = Math.min(3, Math.max(1, Math.round(((cv.clientWidth || window.innerWidth || W) / W) * 2) / 2));
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.imageSmoothingEnabled = false;
   const ARENA = { x: 0, y: 0, w: 2400, h: 1600 };
   // ---- Grandes cartes : murs, collisions, caméra ----
   function seededRng(seedStr) {
