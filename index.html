@@ -26,6 +26,8 @@
   ::-webkit-scrollbar-thumb { background: linear-gradient(#facc15, #f59e0b); border-radius: 8px; }
   ::-webkit-scrollbar-thumb:hover { background: #fde68a; }
   .hidden { display: none; }
+  /* Les élements des écrans ne se font plus écraser : ils débordent et défilent. */
+  .overlay > * { flex-shrink: 0; }
   h1 {
     font-size: 42px; font-weight: 900; letter-spacing: 3px;
     color: #facc15; text-shadow: 3px 3px 0 #7c2d12, 5px 5px 0 #111827;
@@ -387,4 +389,4 @@
 })();
 </script>
 
-<script src="game.js?v=12"></script>
+<script src="game.js?v=13"></script>
