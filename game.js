@@ -44,30 +44,34 @@
     return walls;
   }
   // ---- Étages : chaque carte a plusieurs niveaux reliés par des escaliers ----
-  const FLOORS_PER_MAP = { garden: 2, dungeon: 3, desert: 2, backrooms: 3, ice: 2, neon: 2 };
+  const FLOORS_PER_MAP = { garden: 2, dungeon: 2, desert: 2, backrooms: 2, ice: 2, neon: 2 };
   function floorCount(mapId) { return FLOORS_PER_MAP[(mapId || '').split('#')[0]] || 2; }
-  function floorSuffix() { return S && S.floor ? '#f' + S.floor : ''; }
+  function floorSuffix() { return ''; } // les toits réutilisent les murs du RDC
   const STAIR_CACHE = {};
   function stairsFor(mapKey) {
     if (STAIR_CACHE[mapKey]) return STAIR_CACHE[mapKey];
-    const [mapId, fPart] = mapKey.split('#');
-    const floor = fPart ? parseInt(fPart.slice(1), 10) || 0 : 0;
     const rng = seededRng('stair-' + mapKey);
+    const allWalls = wallsFor(mapKey);
+    // Grands murs intérieurs : chaque escalier s'appuie contre un mur.
+    const big = allWalls.filter(w => !w.col && w.w >= 90 && w.h >= 40 && w.x > 60 && w.y > 60 && w.x + w.w < ARENA.w - 60 && w.y + w.h < ARENA.h - 60);
+    big.sort((a, b) => (b.w * b.h) - (a.w * a.h));
+    const free = (x, y) => {
+      if (x < 70 || y < 70 || x > ARENA.w - 70 || y > ARENA.h - 70) return false;
+      for (const w of allWalls) if (x + 26 > w.x && x - 26 < w.x + w.w && y + 26 > w.y && y - 26 < w.y + w.h) return false;
+      return true;
+    };
     const list = [];
-    const spots = [];
-    for (let i = 0; i < 60 && spots.length < 4; i++) {
-      const x = 160 + rng() * (ARENA.w - 320), y = 140 + rng() * (ARENA.h - 280);
-      if (Math.hypot(x - ARENA.w / 2, y - ARENA.h / 2) < 260) continue;
-      let blocked = false;
-      for (const w of wallsFor(mapKey)) { if (x + 30 > w.x && x - 30 < w.x + w.w && y + 30 > w.y && y - 30 < w.y + w.h) { blocked = true; break; } }
-      if (blocked) continue;
-      if (spots.some(p => Math.hypot(p.x - x, p.y - y) < 400)) continue;
-      spots.push({ x, y });
+    for (const w of big) {
+      if (list.length >= 3) break;
+      const sides = [[0, 1], [0, -1], [1, 0], [-1, 0]].sort(() => rng() - .5);
+      for (const [sx, sy] of sides) {
+        const x = Math.round(sx ? (sx > 0 ? w.x + w.w + 26 : w.x - 26) : w.x + w.w / 2);
+        const y = Math.round(sy ? (sy > 0 ? w.y + w.h + 26 : w.y - 26) : w.y + w.h / 2);
+        if (!free(x, y)) continue;
+        list.push({ x, y, dir: 1, w });
+        break;
+      }
     }
-    while (spots.length < 4) spots.push({ x: 200 + spots.length * 260, y: 200 + spots.length * 240 });
-    const maxF = floorCount(mapId) - 1;
-    if (floor > 0) list.push({ x: Math.round(spots[0].x), y: Math.round(spots[0].y), dir: -1 });
-    if (floor < maxF) list.push({ x: Math.round(spots[1].x), y: Math.round(spots[1].y), dir: 1 });
     STAIR_CACHE[mapKey] = list;
     return list;
   }
@@ -78,6 +82,12 @@
     return null;
   }
   function bulletHitsWall(x, y) { return wallAt(x, y, 4); }
+  // Quelqu'un est-il sur les toits ? (les tirs ennemis passent alors au-dessus des murs)
+  function anyOnRoof() {
+    if (!S) return false;
+    if (!S.mp) return S.floor > 0;
+    return S.players.some(p => !p.dead && (p.floor || 0) > 0);
+  }
   function moveWithWalls(x, y, dx, dy, r) {
     let nx = Math.max(ARENA.x + r, Math.min(ARENA.x + ARENA.w - r, x + dx));
     if (wallAt(nx, y, r)) nx = x;

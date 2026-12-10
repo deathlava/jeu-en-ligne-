@@ -69,7 +69,7 @@
       e.y = Math.max(ARENA.y + er, Math.min(ARENA.y + ARENA.h - er, e.y));
       // contact
       if (!S.mp) {
-        if (d < e.r + 14 && S.dashing <= 0) {
+        if (d < e.r + 14 && S.dashing <= 0 && !(S.floor > 0)) {
           if (S.adm.inv) continue;
           if (!(S.shieldT > 0)) S.hp -= (e.boss ? 30 : e.type === 'runner' ? 8 : 12) * dt * 3;
           if (S.hp <= 0) { playerDies({ id: 'me', x: S.px, y: S.py }); return; }
@@ -77,7 +77,7 @@
       } else {
         for (const p of S.players) {
           if (p.dead) continue;
-          if (Math.hypot(p.x - e.x, p.y - e.y) < e.r + 14) {
+          if (Math.hypot(p.x - e.x, p.y - e.y) < e.r + 14 && !(p.floor > 0)) {
             p.hp -= (e.boss ? 30 : e.type === 'runner' ? 8 : 12) * dt * 3;
             if (p.hp <= 0) playerDies(p);
           }
@@ -89,7 +89,7 @@
     for (let i = S.ebullets.length - 1; i >= 0; i--) {
       const b = S.ebullets[i];
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-      if (b.life <= 0 || bulletHitsWall(b.x, b.y)) { S.ebullets.splice(i, 1); continue; }
+      if (b.life <= 0 || (!anyOnRoof() && bulletHitsWall(b.x, b.y))) { S.ebullets.splice(i, 1); continue; }
       const hitP = (x, y) => Math.hypot(b.x - x, b.y - y) < 15;
       let hit = false;
       if (!S.mp) {
@@ -114,7 +114,7 @@
     for (let i = S.bullets.length - 1; i >= 0; i--) {
       const b = S.bullets[i];
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-      if (b.life <= 0 || b.x < ARENA.x || b.x > ARENA.x + ARENA.w || b.y < ARENA.y || b.y > ARENA.y + ARENA.h || bulletHitsWall(b.x, b.y)) { S.bullets.splice(i, 1); continue; }
+      if (b.life <= 0 || b.x < ARENA.x || b.x > ARENA.x + ARENA.w || b.y < ARENA.y || b.y > ARENA.y + ARENA.h || (b.floor > 0 ? false : bulletHitsWall(b.x, b.y))) { S.bullets.splice(i, 1); continue; }
       for (let j = S.enemies.length - 1; j >= 0; j--) {
         const e = S.enemies[j];
         if (b.hit.includes(e) || Math.hypot(e.x - b.x, e.y - b.y) > e.r + 4) continue;
@@ -144,7 +144,7 @@
       const g = S.gems[i];
       const d = Math.hypot(S.px - g.x, S.py - g.y);
       if (d < S.s.magnet) { g.x += (S.px - g.x) / d * 300 * dt; g.y += (S.py - g.y) / d * 300 * dt; }
-      if (d < 18) {
+      if (d < 18 && !(S.floor > 0)) {
         S.gems.splice(i, 1); sfx.gem();
         if (S.mp) {
           if (net.mode === 'host') { broadcast({ t: 'rg', gi: g.gi, xp: g.v, pid: 'me' }); }
@@ -159,7 +159,7 @@
     for (let i = S.hearts.length - 1; i >= 0; i--) {
       const h = S.hearts[i]; h.t -= dt;
       if (h.t <= 0) { S.hearts.splice(i, 1); continue; }
-      if (Math.hypot(S.px - h.x, S.py - h.y) < 22) {
+      if (Math.hypot(S.px - h.x, S.py - h.y) < 22 && !(S.floor > 0)) {
         S.hearts.splice(i, 1);
         S.hp = Math.min(S.s.maxHp, S.hp + 30);
         addText(S.px, S.py - 30, '+30 ❤️', '#f87171', 16);
@@ -210,10 +210,10 @@
       for (let i = S.bullets.length - 1; i >= 0; i--) {
         const b = S.bullets[i];
         b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-        if (b.life <= 0 || b.x < ARENA.x || b.x > ARENA.x + ARENA.w || b.y < ARENA.y || b.y > ARENA.y + ARENA.h || bulletHitsWall(b.x, b.y)) { S.bullets.splice(i, 1); continue; }
+        if (b.life <= 0 || b.x < ARENA.x || b.x > ARENA.x + ARENA.w || b.y < ARENA.y || b.y > ARENA.y + ARENA.h || (b.floor > 0 ? false : bulletHitsWall(b.x, b.y))) { S.bullets.splice(i, 1); continue; }
         let consumed = false;
         for (const target of S.players) {
-          if (target.dead || target.id === b.owner || (target.invuln || 0) > 0 || ((target.floor || 0) !== (b.floor || 0))) continue;
+          if (target.dead || target.id === b.owner || (target.invuln || 0) > 0 || ((b.floor || 0) === 0 && (target.floor || 0) !== 0)) continue;
           if (Math.hypot(target.x - b.x, target.y - b.y) > (b.kind === 'melee' ? 34 : 14)) continue;
           target.hp -= b.dmg || 10;
           burst(b.x, b.y, '#fb7185', 5, 120);
@@ -270,22 +270,35 @@
       sfx.dash(); burst(S.px, S.py, '#22d3ee', 12, 200);
     }
     const sp = (S.dashing > 0 ? 0 : S.s.speed) * evSpeedMult();
-    const moved = moveWithWalls(S.px, S.py, dx / len * sp * dt + S.pvx * dt, dy / len * sp * dt + S.pvy * dt, 13);
-    S.px = moved[0]; S.py = moved[1];
-    // ---- Escaliers entre les étages ----
+    if (S.floor > 0) {
+      // Toits : on marche sur les murs ; si on quitte un mur, on tombe au sol.
+      const nx = Math.max(ARENA.x + 13, Math.min(ARENA.x + ARENA.w - 13, S.px + dx / len * sp * dt + S.pvx * dt));
+      const ny = Math.max(ARENA.y + 13, Math.min(ARENA.y + ARENA.h - 13, S.py + dy / len * sp * dt + S.pvy * dt));
+      if (wallAt(nx, ny, 13)) { S.px = nx; S.py = ny; }
+      else {
+        S.floor = 0; S.px = nx; S.py = ny;
+        doShake(3, 0.2); sfx.dash();
+        addText(S.px, S.py - 30, '⬇ Au sol !', '#94a3b8', 12);
+        if (S.mp && net.mode === 'guest') send(net.hostConn, { t: 'i', x: S.px, y: S.py, f: 0 });
+      }
+    } else {
+      const moved = moveWithWalls(S.px, S.py, dx / len * sp * dt + S.pvx * dt, dy / len * sp * dt + S.pvy * dt, 13);
+      S.px = moved[0]; S.py = moved[1];
+    }
+    // ---- Escaliers vers les toits des murs ----
     S.tpCd = Math.max(0, (S.tpCd || 0) - dt);
-    if ((S.tpCd || 0) <= 0) {
-      for (const st of stairsFor(S.mapId + (S.floor ? '#f' + S.floor : ''))) {
+    if ((S.tpCd || 0) <= 0 && !(S.floor > 0)) {
+      for (const st of stairsFor(S.mapId)) {
         if (Math.hypot(S.px - st.x, S.py - st.y) < 26) {
-          const newFloor = S.floor + st.dir;
-          if (newFloor < 0 || newFloor >= floorCount(S.mapId)) continue;
-          const target = (stairsFor(S.mapId + (newFloor ? '#f' + newFloor : '')) || []).find(q => q.dir === -st.dir) || { x: S.px, y: S.py };
-          S.floor = newFloor; S.px = target.x; S.py = target.y; S.tpCd = 1.2;
-          S.enemies = []; S.ebullets = []; S.bullets = [];
-          doShake(6, 0.3); sfx.dash();
-          addText(cam.x + W / 2, cam.y + 70, '🪜 ' + (newFloor === 0 ? 'REDESCENDS AU RDC' : 'ÉTAGE ' + (newFloor + 1)), '#a5f3fc', 18);
-          if (S.mp && net.mode === 'guest') send(net.hostConn, { t: 'i', x: S.px, y: S.py, f: S.floor });
-          if (!S.mp && state === 'play') spawnWave(); // nouveau niveau : nouvelle vague plus coriace
+          // On grimpe : le joueur se retrouve sur le toit du mur attenant.
+          const w = st.w;
+          S.floor = 1;
+          S.px = Math.max(w.x + 13, Math.min(w.x + w.w - 13, S.px));
+          S.py = Math.max(w.y + 13, Math.min(w.y + w.h - 13, S.py));
+          S.tpCd = 1;
+          doShake(4, 0.25); sfx.dash();
+          addText(cam.x + W / 2, cam.y + 70, '🪜 TOITS ! Marche sur les murs — au bord, tu descends', '#a5f3fc', 16);
+          if (S.mp && net.mode === 'guest') send(net.hostConn, { t: 'i', x: S.px, y: S.py, f: 1 });
           break;
         }
       }

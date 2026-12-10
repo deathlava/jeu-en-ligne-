@@ -8,20 +8,26 @@
     ctx.translate(-cam.x, -cam.y);
     const mapStyle = MAPS.find(m => m.id === (S?.mapId || selectedMapId)) || MAPS[0];
     ctx.drawImage(getBackground(mapStyle.id + floorSuffix()), -20, -20);
-    // Escaliers entre étages (trappe + échelle + flèche).
-    if (S) for (const st of stairsFor(S.mapId + floorSuffix())) {
+    // Toits : léger assombrissement + rappel des règles.
+    if (S && S.floor > 0) {
+      ctx.fillStyle = 'rgba(2,6,23,.28)'; ctx.fillRect(-20, -20, ARENA.w + 40, ARENA.h + 40);
+      ctx.font = 'bold 14px monospace'; ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(226,232,240,.8)';
+      ctx.fillText('🪜 TOITS : marche sur les murs — au bord, tu descends', cam.x + 14, cam.y + 24);
+    }
+    // Escaliers vers les toits (au sol uniquement, appuyés contre les murs).
+    if (S && !(S.floor > 0)) for (const st of stairsFor(S.mapId)) {
       ctx.save(); ctx.translate(st.x, st.y);
       ctx.fillStyle = '#3f2d1d'; ctx.fillRect(-22, -22, 44, 44);
       ctx.fillStyle = '#5a3f28'; ctx.fillRect(-19, -19, 38, 38);
       ctx.strokeStyle = '#c9a26a'; ctx.lineWidth = 3;
       for (let i = -14; i <= 14; i += 7) { ctx.beginPath(); ctx.moveTo(-14, i); ctx.lineTo(14, i); ctx.stroke(); }
-      ctx.fillStyle = st.dir > 0 ? '#a3e635' : '#fbbf24';
+      ctx.fillStyle = '#a3e635';
       ctx.beginPath();
-      if (st.dir > 0) { ctx.moveTo(0, -30); ctx.lineTo(-8, -20); ctx.lineTo(8, -20); }
-      else { ctx.moveTo(0, 30); ctx.lineTo(-8, 20); ctx.lineTo(8, 20); }
+      ctx.moveTo(0, -30); ctx.lineTo(-8, -20); ctx.lineTo(8, -20);
       ctx.fill();
       ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
-      ctx.fillText(st.dir > 0 ? 'ÉTAGE ' + ((S.floor || 0) + 2) : (S.floor > 1 ? 'ÉTAGE ' + S.floor : 'RDC'), 0, 34);
+      ctx.fillText('TOITS', 0, 34);
       ctx.restore();
     }
     if (!S) { ctx.restore(); return; }
