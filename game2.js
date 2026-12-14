@@ -605,6 +605,16 @@
         if (n < .08) { g.fillStyle = '#66864a'; g.fillRect(tx+6,ty+7,3,2); }
       }
     }
+    // Éclairage de scène : clair au centre, sombre dans les coins (profondeur).
+    {
+      const cx = ARENA.x + ARENA.w / 2, cy = ARENA.y + ARENA.h / 2;
+      const rg = g.createRadialGradient(cx, cy, 160, cx, cy, ARENA.w * 0.72);
+      rg.addColorStop(0, 'rgba(255,255,255,.06)');
+      rg.addColorStop(.55, 'rgba(0,0,0,0)');
+      rg.addColorStop(1, 'rgba(2,6,23,.34)');
+      g.fillStyle = rg;
+      g.fillRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h);
+    }
     // Décor pixel art spécifique aux cartes alternatives.
     if (mapStyle.id === 'backrooms') {
       // Motif de moquette jaune et papier peint de bureaux.
