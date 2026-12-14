@@ -300,7 +300,7 @@
     guide.style.cssText = 'width:100%;text-align:left;background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.35);border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.7;color:#cbd5e1;';
     guide.innerHTML =
       '<b style="color:#67e8f9;font-size:15px;">💎 LES GEMMES, C\'EST QUOI ?</b><br>' +
-      'Les gemmes servent <b style="color:#f472b6;">UNIQUEMENT aux objets 💎 LÉGENDAIRES</b> (en bas de la boutique) : le skin Doré Royal, l\'effet Arc-en-ciel et l\'arme à plasma.<br>' +
+      'Les gemmes achètent les objets 💎 <b style="color:#f472b6;">LÉGENDAIRES</b> (en bas de la boutique : skins, effets, finition or, arme à plasma) et peuvent aussi <b style="color:#67e8f9;">remplacer l\'or</b> sur toutes les autres offres (1 💎 = 8 💰) !<br>' +
       '<b style="color:#fbbf24;">Comment en gagner :</b><br>' +
       '• ✅ <b>Défis du jour</b> : +2 à +3 💎 chacun (éliminations, parties, or récolté — solo)<br>' +
       '• 🗓️ <b>Défis de la semaine</b> : +8 à +10 💎 (victoires PvP, vague 10)<br>' +
@@ -333,7 +333,7 @@
       const owned = isWeapon ? save.unlockedWeapons.includes(it.id) : isSkin ? save.unlockedSkins.includes(it.id) : save.unlockedTrailSkins.includes(it.id);
       const d = document.createElement('div'); d.className = 'card'; d.tabIndex = 0; d.setAttribute('role', 'button');
       if (owned) d.style.opacity = '.75';
-      d.innerHTML = `<b><i class="swatch" style="background:${it.body || it.color || '#e2e8f0'};"></i>${it.name}</b><span>${it.desc}<br><br>${owned ? 'Possédé' : '💰 ' + it.cost + ' or'}</span>`;
+      d.innerHTML = `<b><i class="swatch" style="background:${it.body || it.color || '#e2e8f0'};"></i>${it.name}</b><span>${it.desc}<br><br>${owned ? 'Possédé' : '💰 ' + it.cost + ' or <i style="color:#67e8f9;">ou 💎 ' + Math.ceil(it.cost / 8) + '</i>'}</span>`;
       try { d.insertBefore(previewCanvas(isWeapon ? 'weapon' : isSkin ? 'skin' : 'trail', it, it.id), d.firstChild); } catch (e) {}
       const act = () => { if (owned) return; buyRot(it); };
       d.onclick = act; d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
@@ -348,13 +348,23 @@
     clearInterval(window.__shopTimer);
     window.__shopTimer = setInterval(tick, 1000);
     const buyRot = (it) => {
-      const price = it.cur === 'gem' ? (LEGENDARY_ITEMS.find(l => l.id === it.id) || {}).price || 0 : it.cost;
-      const cur = it.cur === 'gem' ? 'gems' : 'gold';
-      if (save[cur] < price) return;
-      save[cur] -= price;
-      if (it.cur === 'gem') grantLegendary(LEGENDARY_ITEMS.find(l => l.id === it.id) || it);
-      else { const lk = WEAPONS.some(w => w.id === it.id) ? 'unlockedWeapons' : SKINS.some(s => s.id === it.id) ? 'unlockedSkins' : 'unlockedTrailSkins'; save[lk].push(it.id); if (lk === 'unlockedWeapons') save.equippedWeapon = it.id; if (lk === 'unlockedSkins') save.equippedSkin = it.id; if (lk === 'unlockedTrailSkins') save.equippedTrailSkin = it.id; }
-      save.purchaseLog.unshift(`[${new Date().toLocaleString('fr-FR')}] ${it.name} (${price} ${it.cur === 'gem' ? '💎' : '💰'})`);
+      const grant = (lk) => { save[lk].push(it.id); if (lk === 'unlockedWeapons') save.equippedWeapon = it.id; if (lk === 'unlockedSkins') save.equippedSkin = it.id; if (lk === 'unlockedTrailSkins') save.equippedTrailSkin = it.id; };
+      const rotKey = () => WEAPONS.some(w => w.id === it.id) ? 'unlockedWeapons' : SKINS.some(s => s.id === it.id) ? 'unlockedSkins' : 'unlockedTrailSkins';
+      const gp = Math.ceil(it.cost / 8);
+      let paid = null;
+      if (it.cur === 'gem') {
+        const price = (LEGENDARY_ITEMS.find(l => l.id === it.id) || {}).price || 0;
+        if ((save.gems || 0) < price) return;
+        save.gems -= price; paid = price + ' 💎';
+        grantLegendary(LEGENDARY_ITEMS.find(l => l.id === it.id) || it);
+      } else if (save.gold >= it.cost) {
+        save.gold -= it.cost; paid = it.cost + ' 💰'; grant(rotKey());
+      } else if ((save.gems || 0) >= gp) {
+        save.gems -= gp; paid = gp + ' 💎'; grant(rotKey());
+      } else {
+        return alert('Pas assez de ressources ! Il te faut ' + it.cost + ' 💰 ou ' + gp + ' 💎.');
+      }
+      save.purchaseLog.unshift(`[${new Date().toLocaleString('fr-FR')}] ${it.name} (${paid})`);
       save.purchaseLog = save.purchaseLog.slice(0, 30);
       persist(); sfx.buy(); openShop();
     };
@@ -381,7 +391,12 @@
   // ---- Boutique à rotation 12h + objets légendaires ----
   const LEGENDARY_ITEMS = [
     { id: 'lg_golden', name: 'Skin Doré Royal', kind: 'skin', price: 45, cur: 'gem', desc: 'Skin légendaire • lueur dorée permanente' },
+    { id: 'lg_void', name: 'Skin Néant', kind: 'skin', price: 30, cur: 'gem', desc: 'Skin légendaire • corps d’obsidienne, liseré violet' },
+    { id: 'lg_candy', name: 'Skin Bonbon', kind: 'skin', price: 30, cur: 'gem', desc: 'Skin légendaire • rose sucré, liseré jaune' },
     { id: 'lg_rainbow', name: 'Effet Arc-en-ciel', kind: 'trail', price: 35, cur: 'gem', desc: 'Effet de tir légendaire • couleurs animées' },
+    { id: 'lg_frost', name: 'Effet Blizzard', kind: 'trail', price: 20, cur: 'gem', desc: 'Effet de tir légendaire • traînée de glace' },
+    { id: 'lg_fire', name: 'Effet Flammes', kind: 'trail', price: 20, cur: 'gem', desc: 'Effet de tir légendaire • traînée de feu' },
+    { id: 'lg_shiny', name: 'Finition Or massif', kind: 'wskin', price: 25, cur: 'gem', desc: 'Finition d’arme légendaire • tout en or' },
     { id: 'plasma', name: 'Arme à plasma', kind: 'weapon', price: 60, cur: 'gem', desc: 'Arme légendaire • boules d’énergie lentes' },
   ];
   const RAINBOW = ['#f87171', '#fbbf24', '#a3e635', '#22d3ee', '#a78bfa', '#f472b6'];
@@ -420,18 +435,33 @@
     if (!legendaryOwned(it.id)) save.unlockedLegendary.push(it.id);
     if (it.kind === 'skin') save.equippedSkin = it.id;
     if (it.kind === 'trail') save.equippedTrailSkin = it.id;
+    if (it.kind === 'wskin') save.equippedWeaponSkin = it.id;
     if (it.kind === 'weapon' && !save.unlockedWeapons.includes(it.id)) { save.unlockedWeapons.push(it.id); save.equippedWeapon = it.id; }
   }
   // Patch des getters pour les légendaires.
+  const LG_SKINS = {
+    lg_golden: { name: 'Doré Royal', body: '#fbbf24', accent: '#fde68a' },
+    lg_void: { name: 'Néant', body: '#1e1b4b', accent: '#7c3aed' },
+    lg_candy: { name: 'Bonbon', body: '#f472b6', accent: '#fde047' },
+  };
   const _getSkin = getSkin;
   getSkin = function (id) {
-    if ((id || save.equippedSkin) === 'lg_golden') return { id: 'lg_golden', name: 'Doré Royal', body: '#fbbf24', accent: '#fde68a' };
+    const lid = id || save.equippedSkin;
+    if (LG_SKINS[lid]) return { id: lid, ...LG_SKINS[lid] };
     return _getSkin(id);
   };
+  const LG_TRAILS = { lg_frost: '#93c5fd', lg_fire: '#f97316' };
   const _getTrailSkin = getTrailSkin;
   getTrailSkin = function (id) {
-    if ((id || save.equippedTrailSkin) === 'lg_rainbow') return { id: 'lg_rainbow', name: 'Arc-en-ciel', color: RAINBOW[Math.floor(Date.now() / 120) % RAINBOW.length] };
+    const lid = id || save.equippedTrailSkin;
+    if (lid === 'lg_rainbow') return { id: 'lg_rainbow', name: 'Arc-en-ciel', color: RAINBOW[Math.floor(Date.now() / 120) % RAINBOW.length] };
+    if (LG_TRAILS[lid]) return { id: lid, name: lid === 'lg_frost' ? 'Blizzard' : 'Flammes', color: LG_TRAILS[lid] };
     return _getTrailSkin(id);
+  };
+  const _getWeaponSkin = getWeaponSkin;
+  getWeaponSkin = function (id) {
+    if ((id || save.equippedWeaponSkin) === 'lg_shiny') return { id: 'lg_shiny', name: 'Or massif', color: '#fbbf24', accent: '#fde68a' };
+    return _getWeaponSkin(id);
   };
 
   // ---- Défis quotidiens / hebdo ----
@@ -544,7 +574,7 @@
       ['skins', '👤 Skins', SKINS.map(s => ({ id: s.id, name: s.name, desc: s.desc, def: s, owned: save.unlockedSkins.includes(s.id), equipped: save.equippedSkin === s.id, eqKey: 'equippedSkin', listKey: 'unlockedSkins' }))],
       ['wskins', '🔫 Finitions', WEAPON_SKINS.map(s => ({ id: s.id, name: s.name, desc: s.desc, def: s, owned: save.unlockedWeaponSkins.includes(s.id), equipped: save.equippedWeaponSkin === s.id, eqKey: 'equippedWeaponSkin', listKey: 'unlockedWeaponSkins' }))],
       ['trails', '✨ Effets', TRAIL_SKINS.map(s => ({ id: s.id, name: s.name, desc: s.desc, def: s, owned: save.unlockedTrailSkins.includes(s.id), equipped: save.equippedTrailSkin === s.id, eqKey: 'equippedTrailSkin', listKey: 'unlockedTrailSkins' }))],
-      ['legend', '💎 Légendaires', LEGENDARY_ITEMS.map(it => ({ id: it.id, name: it.name, desc: it.desc, def: it, legendaryEmoji: it.emoji || '💎', owned: legendaryOwned(it.id), equipped: [save.equippedSkin, save.equippedTrailSkin, save.equippedWeapon].includes(it.id), legendary: true }))],
+      ['legend', '💎 Légendaires', LEGENDARY_ITEMS.map(it => ({ id: it.id, name: it.name, desc: it.desc, def: it, legendaryEmoji: it.emoji || '💎', owned: legendaryOwned(it.id), equipped: [save.equippedSkin, save.equippedTrailSkin, save.equippedWeaponSkin, save.equippedWeapon].includes(it.id), legendary: true }))],
     ];
     const render = () => {
       tabs.innerHTML = '';
@@ -904,7 +934,7 @@
     const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     const claimable = last !== today;
     const streak = claimable ? (last === yesterday ? ((save.dailyReward && save.dailyReward.streak) || 0) + 1 : 1) : ((save.dailyReward && save.dailyReward.streak) || 0);
-    return { claimable, streak, gold: 100 + 50 * Math.min(streak, 7), gems: streak % 3 === 0 ? 2 + Math.floor(streak / 3) : 0 };
+    return { claimable, streak, gold: 100 + 50 * Math.min(streak, 7), gems: streak % 2 === 0 ? 2 + Math.floor(streak / 2) : 0 };
   }
   function claimDailyReward() {
     const info = dailyRewardInfo();
