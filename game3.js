@@ -295,6 +295,19 @@
     const gemsEl = document.getElementById('shop-gems');
     if (gemsEl) gemsEl.textContent = save.gems || 0;
     list.innerHTML = '';
+    // ---- Guide gemmes : comment les gagner, à quoi elles servent ----
+    const guide = document.createElement('div');
+    guide.style.cssText = 'width:100%;text-align:left;background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.35);border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.7;color:#cbd5e1;';
+    guide.innerHTML =
+      '<b style="color:#67e8f9;font-size:15px;">💎 LES GEMMES, C\'EST QUOI ?</b><br>' +
+      'Les gemmes servent <b style="color:#f472b6;">UNIQUEMENT aux objets 💎 LÉGENDAIRES</b> (en bas de la boutique) : le skin Doré Royal, l\'effet Arc-en-ciel et l\'arme à plasma.<br>' +
+      '<b style="color:#fbbf24;">Comment en gagner :</b><br>' +
+      '• ✅ <b>Défis du jour</b> : +2 à +3 💎 chacun (éliminations, parties, or récolté — solo)<br>' +
+      '• 🗓️ <b>Défis de la semaine</b> : +8 à +10 💎 (victoires PvP, vague 10)<br>' +
+      '• 🎁 <b>Récompense du jour</b> (bouton du menu) : des gemmes tous les 3 jours de série<br>' +
+      '• 📦 <b>Caisses surprise</b> en partie : +1 💎 par caisse détruite<br>' +
+      '<span style="color:#94a3b8;">⚠️ Les gemmes bleues ramassées en jeu donnent de l\'XP, pas des gemmes de monnaie.</span>';
+    list.appendChild(guide);
     // ---- Rotations : chaque heure (petit), 12 h (gros) ----
     const fmt = s => Math.floor(s / 3600) + 'h ' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + 'm ' + String(Math.floor(s % 60)).padStart(2, '0') + 's';
     const openH = hourSlot(), openB = bigSlot();
@@ -365,7 +378,6 @@
     document.getElementById('shop').classList.remove('hidden');
     list.scrollTop = scrollKeep;
   }
-
   // ---- Boutique à rotation 12h + objets légendaires ----
   const LEGENDARY_ITEMS = [
     { id: 'lg_golden', name: 'Skin Doré Royal', kind: 'skin', price: 45, cur: 'gem', desc: 'Skin légendaire • lueur dorée permanente' },
@@ -662,7 +674,7 @@
     const hist = save.history.length ? '<br><b>Historique :</b> ' + save.history.slice(0, 3).map(h => `${h.d} ${h.mp ? 'PvP' : 'v.' + h.wave} ${h.win ? '🏆' : ''}`).join(' • ') : '';
     document.getElementById('profile-stats').innerHTML =
       `${title} — Niveau d'arène : <b>${save.metaLvl}</b> • XP : ${save.xp}/${save.xpNext}<br>` +
-      `Or : <b>${save.gold} 💰</b> • Gemmes : <b>${save.gems || 0} 💎</b><br>` +
+      `Or : <b>${save.gold} 💰</b> • Gemmes : <b>${save.gems || 0} 💎</b> <span style="color:#64748b;">(servent aux légendaires de la boutique)</span><br>` +
       `Meilleure vague : <b>${save.bestWave}</b> • Parties : ${save.runs} • Éliminations : ${save.totalKills}<br>` +
       `Arme : ${getWeapon().name} • Skin : ${getSkin().name}<br>` +
       `Défis du jour : ${dDone}/${DAILY_CHALLENGES.length} ✅ • Défis de la semaine : ${wDone}/${WEEKLY_CHALLENGES.length} ✅` + hist;
