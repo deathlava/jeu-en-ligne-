@@ -96,11 +96,18 @@
     return [nx, ny];
   }
   function spawnPoint(minDist = 0) {
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 400; i++) {
       const x = 140 + Math.random() * (ARENA.w - 280), y = 140 + Math.random() * (ARENA.h - 280);
-      if (wallAt(x, y, 26)) continue;
+      if (wallAt(x, y, 42)) continue; // large marge : jamais coincé dans un mur
+      let nearStair = false;
+      for (const st of stairsFor((S ? S.mapId : selectedMapId))) if (Math.hypot(st.x - x, st.y - y) < 90) { nearStair = true; break; }
+      if (nearStair) continue;
       if (minDist && S && S.players && S.players.some(p => !p.dead && Math.hypot(p.x - x, p.y - y) < minDist)) continue;
       return { x, y };
+    }
+    // Secours : balayage de la grille pour trouver une case libre garantie.
+    for (let gx = 100; gx < ARENA.w - 100; gx += 60) for (let gy = 100; gy < ARENA.h - 100; gy += 60) {
+      if (!wallAt(gx, gy, 30)) return { x: gx, y: gy };
     }
     return { x: ARENA.w / 2, y: ARENA.h / 2 };
   }
@@ -158,6 +165,15 @@
     { id: 'lava', name: 'Forgé dans la lave', cost: 380, body: '#f97316', accent: '#7f1d1d' },
     { id: 'phoenix', name: 'Phénix', cost: 420, body: '#fca5a5', accent: '#b91c1c' },
     { id: 'void', name: 'Néant', cost: 450, body: '#818cf8', accent: '#1e1b4b' },
+    { id: 'toxic', name: 'Toxic', cost: 280, body: '#a3e635', accent: '#3f6212' },
+    { id: 'cyber', name: 'Cyber', cost: 380, body: '#22d3ee', accent: '#7c3aed' },
+    { id: 'galaxy', name: 'Galaxie', cost: 500, body: '#7c3aed', accent: '#0ea5e9' },
+    { id: 'ninja', name: 'Ninja', cost: 340, body: '#1e293b', accent: '#dc2626' },
+    { id: 'arctic', name: 'Arctique', cost: 300, body: '#e0f2fe', accent: '#0369a1' },
+    { id: 'gold', name: 'Midas', cost: 600, body: '#fbbf24', accent: '#92400e' },
+    { id: 'vampire', name: 'Vampire', cost: 420, body: '#991b1b', accent: '#0a0a0a' },
+    { id: 'bubblegum', name: 'Chewing-gum', cost: 320, body: '#f472b6', accent: '#701a75' },
+    { id: 'slime', name: 'Slime', cost: 360, body: '#34d399', accent: '#065f46' },
   ];
   const WEAPON_SKINS = [
     { id: 'steel', name: 'Acier poli', cost: 0, color: '#e2e8f0', accent: '#64748b', bullet: '#fde68a' },

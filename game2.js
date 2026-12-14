@@ -271,14 +271,32 @@
     }
     const sp = (S.dashing > 0 ? 0 : S.s.speed) * evSpeedMult();
     if (S.floor > 0) {
-      // Toits : on marche sur les murs ; si on quitte un mur, on tombe au sol.
+      // Toits : on marche sur les murs.
       const nx = Math.max(ARENA.x + 13, Math.min(ARENA.x + ARENA.w - 13, S.px + dx / len * sp * dt + S.pvx * dt));
       const ny = Math.max(ARENA.y + 13, Math.min(ARENA.y + ARENA.h - 13, S.py + dy / len * sp * dt + S.pvy * dt));
+      const wantDown = keys.c || keys.C;
       if (wallAt(nx, ny, 13)) { S.px = nx; S.py = ny; }
-      else {
+      else if (!wantDown) {
+        // Saut de mur en mur : si un autre toit est tout proche dans la direction du déplacement, on saute.
+        let landed = null;
+        for (let step = 8; step <= 84; step += 6) {
+          const jx = S.px + dx / len * step, jy = S.py + dy / len * step;
+          if (wallAt(jx, jy, 13)) { landed = { x: jx, y: jy }; break; }
+        }
+        if (landed) {
+          S.px = landed.x; S.py = landed.y;
+          sfx.dash(); burst(S.px, S.py, '#a5f3fc', 6, 120);
+          addText(S.px, S.py - 28, '🦘', '#a5f3fc', 14);
+        } else {
+          S.floor = 0; S.px = nx; S.py = ny;
+          doShake(3, 0.2); sfx.dash();
+          addText(S.px, S.py - 30, '⬇ Au sol !', '#94a3b8', 12);
+          if (S.mp && net.mode === 'guest') send(net.hostConn, { t: 'i', x: S.px, y: S.py, f: 0 });
+        }
+      } else {
+        // Touche C enfoncée : descente volontaire.
         S.floor = 0; S.px = nx; S.py = ny;
-        doShake(3, 0.2); sfx.dash();
-        addText(S.px, S.py - 30, '⬇ Au sol !', '#94a3b8', 12);
+        sfx.dash();
         if (S.mp && net.mode === 'guest') send(net.hostConn, { t: 'i', x: S.px, y: S.py, f: 0 });
       }
     } else {
@@ -297,7 +315,7 @@
           S.py = Math.max(w.y + 13, Math.min(w.y + w.h - 13, S.py));
           S.tpCd = 1;
           doShake(4, 0.25); sfx.dash();
-          addText(cam.x + W / 2, cam.y + 70, '🪜 TOITS ! Marche sur les murs — au bord, tu descends', '#a5f3fc', 16);
+          addText(cam.x + W / 2, cam.y + 70, '🪜 TOITS ! Saute de mur en mur — C pour descendre', '#a5f3fc', 16);
           if (S.mp && net.mode === 'guest') send(net.hostConn, { t: 'i', x: S.px, y: S.py, f: 1 });
           break;
         }

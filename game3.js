@@ -13,7 +13,7 @@
       ctx.fillStyle = 'rgba(2,6,23,.28)'; ctx.fillRect(-20, -20, ARENA.w + 40, ARENA.h + 40);
       ctx.font = 'bold 14px monospace'; ctx.textAlign = 'left';
       ctx.fillStyle = 'rgba(226,232,240,.8)';
-      ctx.fillText('🪜 TOITS : marche sur les murs — au bord, tu descends', cam.x + 14, cam.y + 24);
+      ctx.fillText('🪜 TOITS : saute de mur en mur 🦘 — touche C pour descendre', cam.x + 14, cam.y + 24);
     }
     // Escaliers vers les toits (au sol uniquement, appuyés contre les murs).
     if (S && !(S.floor > 0)) for (const st of stairsFor(S.mapId)) {
@@ -155,6 +155,10 @@
       else if (S.enemies.length) { let target = S.enemies[0], best = Infinity; for (const enemy of S.enemies) { const d = Math.hypot(enemy.x-S.px, enemy.y-S.py); if (d < best) { best=d; target=enemy; } } ang = Math.atan2(target.y-S.py,target.x-S.px); }
       else ang = 0;
       const skin = getSkin();
+      // Halo lumineux sous le joueur (plus lisible et plus joli).
+      const glow = ctx.createRadialGradient(S.px, S.py + 6, 4, S.px, S.py + 6, 30);
+      glow.addColorStop(0, 'rgba(255,255,255,.22)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(S.px, S.py + 6, 30, 0, 7); ctx.fill();
       pixelActor(S.px, S.py, S.dashing > 0 ? '#a5f3fc' : skin.body, skin.accent, 4, Math.cos(ang) >= 0 ? 1 : -1);
       const ws = getWeaponSkin(); const weapon = getWeapon();
       drawWeaponSprite(S.px, S.py, ang, weapon, ws);
@@ -235,6 +239,10 @@
       ctx.fillText('🎯 VISEUR — tir parfait ×1.5 (X ou clic droit)', 14, H - 14);
       ctx.restore();
     }
+    // Vignette douce (profondeur visuelle).
+    const vig = ctx.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, H * .95);
+    vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(2,6,23,.38)');
+    ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
     drawMinimap();
   }
 
@@ -432,11 +440,16 @@
         tabs.appendChild(b);
       }
       list.innerHTML = '';
-      const items = TABS.find(t => t[0] === tab)[2];
+      let items = TABS.find(t => t[0] === tab)[2];
+      // Équipé d'abord, puis possédés, puis verrouillés.
+      items = [...items].sort((a, b) => (b.equipped ? 2 : b.owned ? 1 : 0) - (a.equipped ? 2 : a.owned ? 1 : 0));
       for (const it of items) {
         const d = document.createElement('div');
         d.className = 'card'; d.tabIndex = 0; d.setAttribute('role', 'button');
-        d.innerHTML = `<b>${it.name}${it.legendary ? ' 💎' : ''}</b><span>${it.desc}<br><br>${it.equipped ? '✅ Équipé' : it.owned ? 'Possédé — cliquer pour équiper' : '🔒 Non possédé (boutique / légendaire)'}</span>`;
+        if (it.equipped) { d.style.borderColor = '#22d3ee'; d.style.boxShadow = '0 0 0 2px rgba(34,211,238,.45)'; }
+        else if (it.owned) { d.style.borderColor = '#4ade80'; }
+        else { d.style.opacity = '.55'; }
+        d.innerHTML = `<b>${it.name}${it.legendary ? ' 💎' : ''}</b><span>${it.desc}<br><br>${it.equipped ? '✅ ÉQUIPÉ' : it.owned ? '🟢 Cliquer pour ÉQUIPER' : '🔒 Non possédé (boutique / légendaire)'}</span>`;
         const act = () => {
           if (it.legendary) { if (it.owned) grantLegendary(it); }
           else if (it.owned) { save[it.eqKey] = it.id; }
@@ -461,6 +474,8 @@
     persist();
     const el = document.getElementById('admin-log');
     if (el) el.textContent = save.abuseLog.join('\n');
+    // Feedback immédiat en jeu, sans attendre de rouvrir le panneau.
+    if (typeof addText === 'function' && S && state === 'play') addText(S.px, S.py - 40, msg, '#67e8f9', 14);
   }
   function openAdmin() {
     document.getElementById('admin').classList.remove('hidden');
