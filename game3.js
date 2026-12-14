@@ -423,12 +423,66 @@
     const tabs = document.getElementById('inv-tabs');
     const list = document.getElementById('inv-list');
     let tab = tabs.dataset.tab || 'weapons';
+    // ---- Aperçus dessinés pour chaque objet ----
+    const makePreview = (draw) => {
+      const c = document.createElement('canvas');
+      c.width = 56; c.height = 56; c.className = 'inv-preview';
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      draw(g);
+      return c;
+    };
+    const SKIN_ROWS = ['...HHHHHH..','..HHSSSSHH..','..HSSSSSSH..','..HSESSSEH..','...HSSSSH...','....CCC.....','..AACCCAA...','.AACCCCCAA..','.AACCCCCCAA.','..AACCCAA...','...LL.LL....','...LL.LL....','..BBB.BBB...','..BBB.BBB...'];
+    const drawActor = (g, color, accent, ox, oy, px) => {
+      for (let ry = 0; ry < SKIN_ROWS.length; ry++) for (let rx = 0; rx < SKIN_ROWS[ry].length; rx++) {
+        const ch = SKIN_ROWS[ry][rx]; if (ch === '.') continue;
+        g.fillStyle = ch === 'H' ? '#30251f' : ch === 'S' ? '#f0c49a' : ch === 'E' ? '#172033' : ch === 'C' ? color : ch === 'A' ? accent : ch === 'L' ? '#273449' : '#171717';
+        g.fillRect(ox + rx * px, oy + ry * px, px, px);
+      }
+    };
+    const drawGun = (g, color, accent, kind, wid) => {
+      g.save(); g.translate(6, 28);
+      g.fillStyle = color; g.strokeStyle = accent; g.lineWidth = 1.5;
+      if (kind === 'melee') {
+        const L = wid === 'hammer' || wid === 'axe' ? 18 : 16;
+        g.fillStyle = '#7c5a3a'; g.fillRect(4, -1.5, L, 3);
+        g.fillStyle = color;
+        if (wid === 'axe') { g.beginPath(); g.moveTo(4 + L - 5, -8); g.lineTo(4 + L + 7, -2); g.lineTo(4 + L + 7, 2); g.lineTo(4 + L - 5, 8); g.closePath(); g.fill(); g.strokeStyle = accent; g.stroke(); }
+        else if (wid === 'hammer') { g.fillRect(4 + L - 2, -7, 10, 14); g.strokeStyle = accent; g.strokeRect(4 + L - 2, -7, 10, 14); }
+        else if (wid === 'scythe') { g.beginPath(); g.arc(4 + L, -2, 9, -2.2, 0.4); g.stroke(); g.fillStyle = color; g.fillRect(4 + L - 1, -6, 3, 9); }
+        else if (wid === 'katana') { g.fillRect(4 + L - 2, -1.5, 12, 3); g.fillStyle = accent; g.fillRect(4 + L - 4, -3, 2, 6); }
+        else { g.fillRect(4 + L, -2, 8, 4); g.beginPath(); g.moveTo(4 + L, -2); g.lineTo(4 + L + 4, 0); g.lineTo(4 + L, 2); g.fill(); }
+      } else {
+        const L = wid === 'sniper' ? 26 : (wid === 'rifle' || wid === 'smg' || wid === 'plasma') ? 20 : 14;
+        g.fillRect(4, -2, L, 4);
+        g.fillStyle = accent;
+        g.fillRect(4 + L * 0.45, 1, 4, 6);
+        g.fillRect(4 + L * 0.3, -5, 5, 3);
+        if (wid === 'shotgun') g.fillRect(4, -4, L * 0.7, 2);
+        if (wid === 'xbow') { g.beginPath(); g.moveTo(4 + L, -8); g.lineTo(4 + L, 8); g.stroke(); }
+      }
+      g.restore();
+    };
+    const previewFor = (tabId, it) => makePreview((g) => {
+      g.fillStyle = 'rgba(8,13,24,.5)'; g.fillRect(0, 0, 56, 56);
+      if (tabId === 'skins') drawActor(g, it.def ? it.def.body : '#22d3ee', it.def ? it.def.accent : '#155e75', 4, 0, 4);
+      else if (tabId === 'wskins') drawGun(g, it.def ? it.def.color : '#e2e8f0', it.def ? it.def.accent : '#64748b', 'gun', 'rifle');
+      else if (tabId === 'trails') {
+        for (let i = 0; i < 5; i++) {
+          g.globalAlpha = 1 - i * 0.18;
+          g.fillStyle = it.def ? it.def.color : '#fde68a';
+          g.beginPath(); g.arc(12 + i * 8, 28 + Math.sin(i) * 8, 5 - i * 0.7, 0, 7); g.fill();
+        }
+        g.globalAlpha = 1;
+      }
+      else if (tabId === 'weapons') drawGun(g, '#e2e8f0', '#64748b', it.def ? it.def.kind : 'gun', it.id);
+      else { g.font = '26px system-ui'; g.textAlign = 'center'; g.fillText(it.legendaryEmoji || '💎', 28, 36); }
+    });
     const TABS = [
-      ['weapons', '🗡️ Armes', WEAPONS.map(w => ({ id: w.id, name: w.name, desc: w.desc + ' • Dégâts ' + w.damage, owned: save.unlockedWeapons.includes(w.id), equipped: save.equippedWeapon === w.id, eqKey: 'equippedWeapon', listKey: 'unlockedWeapons' }))],
-      ['skins', '👤 Skins', SKINS.map(s => ({ id: s.id, name: s.name, desc: s.desc, owned: save.unlockedSkins.includes(s.id), equipped: save.equippedSkin === s.id, eqKey: 'equippedSkin', listKey: 'unlockedSkins' }))],
-      ['wskins', '🔫 Finitions', WEAPON_SKINS.map(s => ({ id: s.id, name: s.name, desc: s.desc, owned: save.unlockedWeaponSkins.includes(s.id), equipped: save.equippedWeaponSkin === s.id, eqKey: 'equippedWeaponSkin', listKey: 'unlockedWeaponSkins' }))],
-      ['trails', '✨ Effets', TRAIL_SKINS.map(s => ({ id: s.id, name: s.name, desc: s.desc, owned: save.unlockedTrailSkins.includes(s.id), equipped: save.equippedTrailSkin === s.id, eqKey: 'equippedTrailSkin', listKey: 'unlockedTrailSkins' }))],
-      ['legend', '💎 Légendaires', LEGENDARY_ITEMS.map(it => ({ id: it.id, name: it.name, desc: it.desc, owned: legendaryOwned(it.id), equipped: [save.equippedSkin, save.equippedTrailSkin, save.equippedWeapon].includes(it.id), legendary: true }))],
+      ['weapons', '🗡️ Armes', WEAPONS.map(w => ({ id: w.id, name: w.name, desc: w.desc + ' • Dégâts ' + w.damage, def: w, owned: save.unlockedWeapons.includes(w.id), equipped: save.equippedWeapon === w.id, eqKey: 'equippedWeapon', listKey: 'unlockedWeapons' }))],
+      ['skins', '👤 Skins', SKINS.map(s => ({ id: s.id, name: s.name, desc: s.desc, def: s, owned: save.unlockedSkins.includes(s.id), equipped: save.equippedSkin === s.id, eqKey: 'equippedSkin', listKey: 'unlockedSkins' }))],
+      ['wskins', '🔫 Finitions', WEAPON_SKINS.map(s => ({ id: s.id, name: s.name, desc: s.desc, def: s, owned: save.unlockedWeaponSkins.includes(s.id), equipped: save.equippedWeaponSkin === s.id, eqKey: 'equippedWeaponSkin', listKey: 'unlockedWeaponSkins' }))],
+      ['trails', '✨ Effets', TRAIL_SKINS.map(s => ({ id: s.id, name: s.name, desc: s.desc, def: s, owned: save.unlockedTrailSkins.includes(s.id), equipped: save.equippedTrailSkin === s.id, eqKey: 'equippedTrailSkin', listKey: 'unlockedTrailSkins' }))],
+      ['legend', '💎 Légendaires', LEGENDARY_ITEMS.map(it => ({ id: it.id, name: it.name, desc: it.desc, def: it, legendaryEmoji: it.emoji || '💎', owned: legendaryOwned(it.id), equipped: [save.equippedSkin, save.equippedTrailSkin, save.equippedWeapon].includes(it.id), legendary: true }))],
     ];
     const render = () => {
       tabs.innerHTML = '';
@@ -450,9 +504,13 @@
         else if (it.owned) { d.style.borderColor = '#4ade80'; }
         else { d.style.opacity = '.55'; }
         d.innerHTML = `<b>${it.name}${it.legendary ? ' 💎' : ''}</b><span>${it.desc}<br><br>${it.equipped ? '✅ ÉQUIPÉ' : it.owned ? '🟢 Cliquer pour ÉQUIPER' : '🔒 Non possédé (boutique / légendaire)'}</span>`;
+        try { d.insertBefore(previewFor(tab, it), d.firstChild); } catch (e) {}
         const act = () => {
           if (it.legendary) { if (it.owned) grantLegendary(it); }
-          else if (it.owned) { save[it.eqKey] = it.id; }
+          else if (it.owned) {
+            if (!it.equipped) showEquipToast('✅ ' + it.name + ' équipé !');
+            save[it.eqKey] = it.id;
+          }
           persist(); sfx.buy(); render(); refreshMenu();
         };
         d.onclick = act;
@@ -463,6 +521,24 @@
     };
     render();
     ov.classList.remove('hidden');
+  }
+
+  // Toast "équipé" dans l'inventaire.
+  let equipToastT = null;
+  function showEquipToast(msg) {
+    const ov = document.getElementById('inventory');
+    if (!ov) return;
+    let t = document.getElementById('equip-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'equip-toast';
+      ov.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    t.style.animation = 'none'; void t.offsetWidth; t.style.animation = 'equipPop .5s ease';
+    clearTimeout(equipToastT);
+    equipToastT = setTimeout(() => t.classList.add('hidden'), 1600);
   }
 
   // ---- Admin ----

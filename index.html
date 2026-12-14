@@ -142,6 +142,15 @@
   #inv-tabs { margin-bottom: 10px; }
   #inv-tabs button { border-radius: 12px 12px 0 0; }
   #inv-tabs button.dim { opacity: .55; }
+  /* Aperçus dessinés dans l'inventaire */
+  .inv-preview { display: block; margin: 0 auto 8px; border-radius: 8px; image-rendering: pixelated; width: 56px; height: 56px; }
+  @keyframes equipPop { 0% { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+  #equip-toast {
+    position: fixed; left: 50%; top: 22px; transform: translateX(-50%);
+    background: linear-gradient(135deg, #22d3ee, #0ea5e9); color: #062c38;
+    font-weight: 900; font-size: 16px; padding: 12px 22px; border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(34,211,238,.45); z-index: 50; letter-spacing: .5px;
+  }
   .map-card { display: flex; flex-direction: column; gap: 6px; padding: 10px; cursor: pointer; width: 150px; }
   .map-card canvas { width: 100%; border-radius: 8px; image-rendering: pixelated; }
   .map-card.map-on { border-color: #22d3ee; box-shadow: 0 0 0 2px rgba(34,211,238,.45), 0 10px 26px rgba(34,211,238,.15); }
@@ -427,6 +436,6 @@
 })();
 </script>
 
-<script src="game.js?v=17"></script>
-<script src="game2.js?v=17"></script>
-<script src="game3.js?v=17"></script>
+<script src="game.js?v=18"></script>
+<script src="game2.js?v=18"></script>
+<script src="game3.js?v=18"></script>
