@@ -74,8 +74,8 @@
       if (list.length >= 3) break;
       const sides = [[0, 1], [0, -1], [1, 0], [-1, 0]].sort(() => rng() - .5);
       for (const [sx, sy] of sides) {
-        const x = Math.round(sx ? (sx > 0 ? w.x + w.w + 26 : w.x - 26) : w.x + w.w / 2);
-        const y = Math.round(sy ? (sy > 0 ? w.y + w.h + 26 : w.y - 26) : w.y + w.h / 2);
+        const x = Math.round(sx ? (sx > 0 ? w.x + w.w + 44 : w.x - 44) : w.x + w.w / 2);
+        const y = Math.round(sy ? (sy > 0 ? w.y + w.h + 44 : w.y - 44) : w.y + w.h / 2);
         if (!free(x, y)) continue;
         list.push({ x, y, dir: 1, w });
         break;

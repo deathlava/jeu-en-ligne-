@@ -135,6 +135,11 @@
         const isMe = p.id === (S.localPid || 'me');
         const skin = isMe ? getSkin() : SKINS[0];
         const otherSkin = getSkin(p.skin || 'cyan');
+        // Sur les toits : ombre décalée pour donner l'impression d'être SUR le mur.
+        if ((p.floor || 0) > 0) {
+          ctx.fillStyle = 'rgba(0,0,0,.35)';
+          ctx.beginPath(); ctx.ellipse(p.x + 8, p.y + 18, 13, 6, 0, 0, 7); ctx.fill();
+        }
         pixelActor(p.x, p.y, isMe ? skin.body : otherSkin.body, isMe ? skin.accent : otherSkin.accent, 4, 1);
         const ws = getWeaponSkin(isMe ? save.equippedWeaponSkin : (p.weaponSkin || 'steel'));
         const weapon = getWeapon(isMe ? save.equippedWeapon : 'knife');
@@ -155,6 +160,11 @@
       else if (S.enemies.length) { let target = S.enemies[0], best = Infinity; for (const enemy of S.enemies) { const d = Math.hypot(enemy.x-S.px, enemy.y-S.py); if (d < best) { best=d; target=enemy; } } ang = Math.atan2(target.y-S.py,target.x-S.px); }
       else ang = 0;
       const skin = getSkin();
+      // Sur les toits : ombre décalée pour donner l'impression d'être SUR le mur.
+      if (S.floor > 0) {
+        ctx.fillStyle = 'rgba(0,0,0,.35)';
+        ctx.beginPath(); ctx.ellipse(S.px + 8, S.py + 18, 13, 6, 0, 0, 7); ctx.fill();
+      }
       // Halo lumineux sous le joueur (plus lisible et plus joli).
       const glow = ctx.createRadialGradient(S.px, S.py + 6, 4, S.px, S.py + 6, 30);
       glow.addColorStop(0, 'rgba(255,255,255,.22)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
