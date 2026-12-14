@@ -295,19 +295,42 @@
     const gemsEl = document.getElementById('shop-gems');
     if (gemsEl) gemsEl.textContent = save.gems || 0;
     list.innerHTML = '';
-    // ---- Rotation quotidienne ----
+    // ---- Rotations : chaque heure (petit), 12 h (gros) ----
+    const fmt = s => Math.floor(s / 3600) + 'h ' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + 'm ' + String(Math.floor(s % 60)).padStart(2, '0') + 's';
+    const openH = hourSlot(), openB = bigSlot();
+    const tick = () => {
+      const eh = document.getElementById('shop-timer-h');
+      if (eh) eh.textContent = 'Nouvelles petites armes dans : ' + fmt(shopSecondsLeft('h'));
+      const eb = document.getElementById('shop-timer-b');
+      if (eb) eb.textContent = 'Grosses armes suivantes dans : ' + fmt(shopSecondsLeft('12h'));
+      if ((hourSlot() !== openH || bigSlot() !== openB) && !document.getElementById('shop').classList.contains('hidden')) openShop();
+    };
     const rotHead = document.createElement('div');
     rotHead.style.width = '100%';
-    rotHead.innerHTML = `<h3 style="color:#a78bfa;">🗓️ OFFRES DU JOUR</h3><p class="stats" id="shop-timer"></p>`;
+    rotHead.innerHTML = `<h3 style="color:#a3e635;">⚡ PETITES OFFRES — CHAQUE HEURE</h3><p class="stats" id="shop-timer-h"></p>`;
     list.appendChild(rotHead);
-    const timerEl = rotHead.querySelector('#shop-timer');
-    const fmt = s => Math.floor(s / 3600) + 'h ' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + 'm ' + String(Math.floor(s % 60)).padStart(2, '0') + 's';
-    const openSlot = shopSlot();
-    const tick = () => {
-      const el = document.getElementById('shop-timer');
-      if (el) el.textContent = 'Nouvelle sélection dans : ' + fmt(shopSecondsLeft());
-      if (shopSlot() !== openSlot && !document.getElementById('shop').classList.contains('hidden')) openShop(); // changement de jour
+    const bigHead = document.createElement('div');
+    bigHead.style.width = '100%';
+    bigHead.innerHTML = `<h3 style="color:#fb923c;">💥 GROSSES OFFRES — TOUTES LES 12 H</h3><p class="stats" id="shop-timer-b"></p>`;
+    list.appendChild(bigHead);
+    // Cartes des deux sections (les petites d'abord, insérées avant le bloc "grosses").
+    const shopCard = (it) => {
+      const isWeapon = WEAPONS.some(w => w.id === it.id);
+      const isSkin = SKINS.some(s => s.id === it.id);
+      const owned = isWeapon ? save.unlockedWeapons.includes(it.id) : isSkin ? save.unlockedSkins.includes(it.id) : save.unlockedTrailSkins.includes(it.id);
+      const d = document.createElement('div'); d.className = 'card'; d.tabIndex = 0; d.setAttribute('role', 'button');
+      if (owned) d.style.opacity = '.75';
+      d.innerHTML = `<b><i class="swatch" style="background:${it.body || it.color || '#e2e8f0'};"></i>${it.name}</b><span>${it.desc}<br><br>${owned ? 'Possédé' : '💰 ' + it.cost + ' or'}</span>`;
+      try { d.insertBefore(previewCanvas(isWeapon ? 'weapon' : isSkin ? 'skin' : 'trail', it, it.id), d.firstChild); } catch (e) {}
+      const act = () => { if (owned) return; buyRot(it); };
+      d.onclick = act; d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+      return d;
     };
+    for (const it of shopBigRotation()) list.appendChild(shopCard(it));
+    const hourWrap = document.createElement('div');
+    hourWrap.style.cssText = 'width:100%;display:contents;';
+    for (const it of shopRotation()) hourWrap.appendChild(shopCard(it));
+    list.insertBefore(hourWrap, bigHead); // petites offres AVANT le bloc grosses
     tick();
     clearInterval(window.__shopTimer);
     window.__shopTimer = setInterval(tick, 1000);
@@ -322,18 +345,6 @@
       save.purchaseLog = save.purchaseLog.slice(0, 30);
       persist(); sfx.buy(); openShop();
     };
-    for (const it of shopRotation()) {
-      const isWeapon = WEAPONS.some(w => w.id === it.id);
-      const isSkin = SKINS.some(s => s.id === it.id);
-      const owned = isWeapon ? save.unlockedWeapons.includes(it.id) : isSkin ? save.unlockedSkins.includes(it.id) : save.unlockedTrailSkins.includes(it.id);
-      const d = document.createElement('div'); d.className = 'card'; d.tabIndex = 0; d.setAttribute('role', 'button');
-      if (owned) d.style.opacity = '.75';
-      d.innerHTML = `<b><i class="swatch" style="background:${it.body || it.color || '#e2e8f0'};"></i>${it.name}</b><span>${it.desc}<br><br>${owned ? 'Possédé' : '💰 ' + it.cost + ' or'}</span>`;
-      try { d.insertBefore(previewCanvas(isWeapon ? 'weapon' : isSkin ? 'skin' : 'trail', it, it.id), d.firstChild); } catch (e) {}
-      const act = () => { if (owned) return; buyRot(it); };
-      d.onclick = act; d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
-      list.appendChild(d);
-    }
     // ---- Légendaires (gemmes) ----
     const legHead = document.createElement('h3'); legHead.textContent = '💎 LÉGENDAIRES'; legHead.style.width = '100%'; legHead.style.color = '#f472b6'; list.appendChild(legHead);
     for (const it of LEGENDARY_ITEMS) {
@@ -364,21 +375,33 @@
   const RAINBOW = ['#f87171', '#fbbf24', '#a3e635', '#22d3ee', '#a78bfa', '#f472b6'];
   // Une nouvelle sélection chaque jour (minuit UTC, identique pour tous les joueurs).
   function shopSlot() { return Math.floor(Date.now() / 86400000); }
-  function shopRotation() {
-    const rng = seededRng('shop-' + shopSlot());
-    const pool = [...WEAPONS.filter(w => w.cost > 0), ...SKINS.filter(s => s.cost > 0), ...TRAIL_SKINS.filter(s => s.cost > 0)];
-    const picks = [];
-    const used = new Set();
-    while (picks.length < 6 && used.size < pool.length) {
+  function hourSlot() { return Math.floor(Date.now() / 3600000); }
+  function bigSlot() { return Math.floor(Date.now() / 43200000); } // toutes les 12 h
+  const pickFrom = (rng, pool, n) => {
+    const picks = []; const used = new Set();
+    while (picks.length < n && used.size < pool.length) {
       const it = pool[Math.floor(rng() * pool.length)];
       if (used.has(it.id)) continue;
       used.add(it.id); picks.push(it);
     }
     return picks;
+  };
+  // PETITES OFFRES : pas chères, renouvelées CHAQUE HEURE.
+  function shopRotation() {
+    const rng = seededRng('shopH-' + hourSlot());
+    const cheap = [...WEAPONS.filter(w => w.cost > 0 && w.cost <= 300), ...SKINS.filter(s => s.cost > 0 && s.cost <= 300), ...TRAIL_SKINS.filter(s => s.cost > 0 && s.cost <= 300)];
+    return pickFrom(rng, cheap, 4);
   }
-  function shopSecondsLeft() {
-    const slot = shopSlot();
-    return Math.max(0, Math.ceil(((slot + 1) * 86400000 - Date.now()) / 1000));
+  // GROSSES OFFRES : armes/skins chers, toutes les 12 HEURES.
+  function shopBigRotation() {
+    const rng = seededRng('shopB-' + bigSlot());
+    const pricey = [...WEAPONS.filter(w => w.cost > 300), ...SKINS.filter(s => s.cost > 400)];
+    return pickFrom(rng, pricey, 2);
+  }
+  function shopSecondsLeft(unit) {
+    const ms = unit === 'h' ? 3600000 : unit === '12h' ? 43200000 : 86400000;
+    const slot = unit === 'h' ? hourSlot() : unit === '12h' ? bigSlot() : shopSlot();
+    return Math.max(0, Math.ceil(((slot + 1) * ms - Date.now()) / 1000));
   }
   function legendaryOwned(id) { return save.unlockedLegendary.includes(id); }
   function grantLegendary(it) {
