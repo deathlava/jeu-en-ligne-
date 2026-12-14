@@ -557,7 +557,10 @@
         const cols = ['#f87171', '#fbbf24', '#a3e635', '#22d3ee', '#f472b6'];
         for (let i = 0; i < 5; i++) { g.fillStyle = cols[i]; g.beginPath(); g.arc(12 + i * 8, 28 + Math.sin(i) * 8, 5 - i * 0.7, 0, 7); g.fill(); }
       }
-      else if (def && def.id === 'lg_golden') drawActorPreview(g, '#fbbf24', '#fde68a', 4, 0, 4);
+      else if (typeof LG_SKINS !== 'undefined' && LG_SKINS[id]) drawActorPreview(g, LG_SKINS[id].body, LG_SKINS[id].accent, 4, 0, 4, id);
+      else if (id === 'lg_rainbow') { for (let i = 0; i < 6; i++) { g.fillStyle = RAINBOW[i]; g.beginPath(); g.arc(10 + i * 7, 28 + Math.sin(i) * 8, 5 - i * 0.4, 0, 7); g.fill(); } }
+      else if (id === 'lg_frost' || id === 'lg_fire') { const tc = id === 'lg_frost' ? '#93c5fd' : '#f97316'; for (let i = 0; i < 5; i++) { g.globalAlpha = 1 - i * 0.18; g.fillStyle = tc; g.beginPath(); g.arc(12 + i * 8, 28 + Math.sin(i) * 8, 5 - i * 0.7, 0, 7); g.fill(); } g.globalAlpha = 1; }
+      else if (id === 'lg_shiny') drawGunPreview(g, '#fbbf24', '#fde68a', 'gun', 'rifle');
       else { g.font = '26px system-ui'; g.textAlign = 'center'; g.fillText(emoji || '💎', 28, 36); }
     } catch (e) {}
     return c;
@@ -595,11 +598,13 @@
         if (it.equipped) { d.style.borderColor = '#22d3ee'; d.style.boxShadow = '0 0 0 2px rgba(34,211,238,.45)'; }
         else if (it.owned) { d.style.borderColor = '#4ade80'; }
         else { d.style.opacity = '.55'; }
-        d.innerHTML = `<b>${it.name}${it.legendary ? ' 💎' : ''}</b><span>${it.desc}<br><br>${it.equipped ? '✅ ÉQUIPÉ' : it.owned ? '🟢 Cliquer pour ÉQUIPER' : '🔒 Non possédé (boutique / légendaire)'}</span>`;
+        d.innerHTML = `<b>${it.name}${it.legendary ? ' 💎' : ''}</b><span>${it.desc}<br><br>${it.equipped ? '✅ ÉQUIPÉ' : it.owned ? '🟢 Cliquer pour ÉQUIPER' : it.legendary ? '🛒 Achète-la en boutique : 💎 ' + ((it.def && it.def.price) || '?') : '🔒 Non possédé (boutique / légendaire)'}</span>`;
         try { d.insertBefore(previewCanvas(tab === 'skins' ? 'skin' : tab === 'wskins' ? 'wskin' : tab === 'trails' ? 'trail' : tab === 'weapons' ? 'weapon' : 'legend', it.def, it.id, it.legendaryEmoji), d.firstChild); } catch (e) {}
         const act = () => {
-          if (it.legendary) { if (it.owned) grantLegendary(it); }
-          else if (it.owned) {
+          if (it.legendary) {
+            if (it.owned) { grantLegendary(it); showEquipToast('✅ ' + it.name + ' équipé !'); }
+            else { ov.classList.add('hidden'); openShop(); return; }
+          } else if (it.owned) {
             if (!it.equipped) showEquipToast('✅ ' + it.name + ' équipé !');
             save[it.eqKey] = it.id;
           }
