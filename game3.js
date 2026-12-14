@@ -140,7 +140,7 @@
           ctx.fillStyle = 'rgba(0,0,0,.35)';
           ctx.beginPath(); ctx.ellipse(p.x + 8, p.y + 18, 13, 6, 0, 0, 7); ctx.fill();
         }
-        pixelActor(p.x, p.y, isMe ? skin.body : otherSkin.body, isMe ? skin.accent : otherSkin.accent, 4, 1);
+        pixelActor(p.x, p.y, isMe ? skin.body : otherSkin.body, isMe ? skin.accent : otherSkin.accent, 4, 1, isMe ? save.equippedSkin : (p.skin || 'cyan'));
         const ws = getWeaponSkin(isMe ? save.equippedWeaponSkin : (p.weaponSkin || 'steel'));
         const weapon = getWeapon(isMe ? save.equippedWeapon : 'knife');
         drawWeaponSprite(p.x, p.y, p.faceAng || 0, weapon, ws);
@@ -169,7 +169,7 @@
       const glow = ctx.createRadialGradient(S.px, S.py + 6, 4, S.px, S.py + 6, 30);
       glow.addColorStop(0, 'rgba(255,255,255,.22)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(S.px, S.py + 6, 30, 0, 7); ctx.fill();
-      pixelActor(S.px, S.py, S.dashing > 0 ? '#a5f3fc' : skin.body, skin.accent, 4, Math.cos(ang) >= 0 ? 1 : -1);
+      pixelActor(S.px, S.py, S.dashing > 0 ? '#a5f3fc' : skin.body, skin.accent, 4, Math.cos(ang) >= 0 ? 1 : -1, save.equippedSkin);
       const ws = getWeaponSkin(); const weapon = getWeapon();
       drawWeaponSprite(S.px, S.py, ang, weapon, ws);
     }
@@ -434,12 +434,14 @@
 
   // ---- Aperçus dessinés partagés (inventaire + boutique) ----
   const SKIN_ROWS = ['...HHHHHH..','..HHSSSSHH..','..HSSSSSSH..','..HSESSSEH..','...HSSSSH...','....CCC.....','..AACCCAA...','.AACCCCCAA..','.AACCCCCCAA.','..AACCCAA...','...LL.LL....','...LL.LL....','..BBB.BBB...','..BBB.BBB...'];
-  function drawActorPreview(g, color, accent, ox, oy, px) {
+  function drawActorPreview(g, color, accent, ox, oy, px, skinId) {
+    const hair = (typeof SKIN_HAIR !== 'undefined' && SKIN_HAIR[skinId]) || '#30251f';
     for (let ry = 0; ry < SKIN_ROWS.length; ry++) for (let rx = 0; rx < SKIN_ROWS[ry].length; rx++) {
       const ch = SKIN_ROWS[ry][rx]; if (ch === '.') continue;
-      g.fillStyle = ch === 'H' ? '#30251f' : ch === 'S' ? '#f0c49a' : ch === 'E' ? '#172033' : ch === 'C' ? color : ch === 'A' ? accent : ch === 'L' ? '#273449' : '#171717';
+      g.fillStyle = ch === 'H' ? hair : ch === 'S' ? '#f0c49a' : ch === 'E' ? '#172033' : ch === 'C' ? color : ch === 'A' ? accent : ch === 'L' ? '#273449' : '#171717';
       g.fillRect(ox + rx * px, oy + ry * px, px, px);
     }
+    if (typeof drawSkinDeco === 'function') { g.save(); g.translate(ox + 6 * px, oy + 7 * px); drawSkinDeco(g, skinId, px); g.restore(); }
   }
   function drawGunPreview(g, color, accent, kind, wid) {
     g.save(); g.translate(6, 28);
@@ -473,7 +475,7 @@
     bg.addColorStop(0, 'rgba(15,23,42,.85)'); bg.addColorStop(1, 'rgba(8,13,24,.85)');
     g.fillStyle = bg; g.fillRect(0, 0, 56, 56);
     try {
-      if (kind === 'skin') drawActorPreview(g, (def && def.body) || '#22d3ee', (def && def.accent) || '#155e75', 4, 0, 4);
+      if (kind === 'skin') drawActorPreview(g, (def && def.body) || '#22d3ee', (def && def.accent) || '#155e75', 4, 0, 4, id);
       else if (kind === 'wskin') drawGunPreview(g, (def && def.color) || '#e2e8f0', (def && def.accent) || '#64748b', 'gun', 'rifle');
       else if (kind === 'trail') {
         for (let i = 0; i < 5; i++) {
@@ -849,9 +851,12 @@
   };
   document.getElementById('btn-menu').onclick = backToMenu;
   document.getElementById('btn-reset').onclick = () => {
+    const ok = confirm('⚠️ ATTENTION\n\nTu vas perdre TOUTE ta progression :\nor, gemmes, skins, armes, niveaux et défis.\n\nCette action est IRRÉVERSIBLE. Confirmer ?');
+    if (!ok) return;
     localStorage.removeItem(window.awSaveKey || 'arenaWarrior');
     save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
     refreshMenu();
+    alog('♻️ Progression réinitialisée');
   };
   document.getElementById('btn-shop').onclick = openShop;
   document.getElementById('btn-shop-close').onclick = () => { clearInterval(window.__shopTimer); document.getElementById('shop').classList.add('hidden'); refreshMenu(); };

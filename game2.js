@@ -69,7 +69,7 @@
       e.y = Math.max(ARENA.y + er, Math.min(ARENA.y + ARENA.h - er, e.y));
       // contact
       if (!S.mp) {
-        if (d < e.r + 14 && S.dashing <= 0 && !(S.floor > 0)) {
+        if (d < e.r + 10 && S.dashing <= 0 && !(S.floor > 0)) {
           if (S.adm.inv) continue;
           if (!(S.shieldT > 0)) S.hp -= (e.boss ? 30 : e.type === 'runner' ? 8 : 12) * dt * 3;
           if (S.hp <= 0) { playerDies({ id: 'me', x: S.px, y: S.py }); return; }
@@ -77,7 +77,7 @@
       } else {
         for (const p of S.players) {
           if (p.dead) continue;
-          if (Math.hypot(p.x - e.x, p.y - e.y) < e.r + 14 && !(p.floor > 0)) {
+          if (Math.hypot(p.x - e.x, p.y - e.y) < e.r + 10 && !(p.floor > 0)) {
             p.hp -= (e.boss ? 30 : e.type === 'runner' ? 8 : 12) * dt * 3;
             if (p.hp <= 0) playerDies(p);
           }
@@ -90,7 +90,7 @@
       const b = S.ebullets[i];
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
       if (b.life <= 0 || (!anyOnRoof() && bulletHitsWall(b.x, b.y))) { S.ebullets.splice(i, 1); continue; }
-      const hitP = (x, y) => Math.hypot(b.x - x, b.y - y) < 15;
+      const hitP = (x, y) => Math.hypot(b.x - x, b.y - y) < 12;
       let hit = false;
       if (!S.mp) {
         if (hitP(S.px, S.py)) {
@@ -214,7 +214,7 @@
         let consumed = false;
         for (const target of S.players) {
           if (target.dead || target.id === b.owner || (target.invuln || 0) > 0 || ((b.floor || 0) === 0 && (target.floor || 0) !== 0)) continue;
-          if (Math.hypot(target.x - b.x, target.y - b.y) > (b.kind === 'melee' ? 34 : 14)) continue;
+          if (Math.hypot(target.x - b.x, target.y - b.y) > (b.kind === 'melee' ? 30 : 12)) continue;
           target.hp -= b.dmg || 10;
           burst(b.x, b.y, '#fb7185', 5, 120);
           addText(target.x, target.y - 20, '-' + Math.round(b.dmg || 10), '#fecdd3', 12);
@@ -556,7 +556,50 @@
     }
   }
 
-  function pixelActor(x, y, color, accent, scale = 3, facing = 1) {
+  // Couleur de cheveux propre à chaque skin (plus de "t-shirt teint" uniquement).
+  const SKIN_HAIR = { cyan:'#0e7490', crimson:'#7f1d1d', emerald:'#166534', violet:'#6d28d9', rose:'#be185d', sunset:'#c2410c', ocean:'#0369a1', forest:'#3f6212', sand:'#a16207', shadow:'#0f172a', blood:'#7f1d1d', mint:'#0f766e', royal:'#4338ca', lava:'#b91c1c', phoenix:'#ea580c', void:'#312e81', toxic:'#4d7c0f', cyber:'#7c3aed', galaxy:'#1e1b4b', ninja:'#0a0a0a', arctic:'#bae6fd', gold:'#92400e', vampire:'#450a0a', bubblegum:'#db2777', slime:'#065f46' };
+  // Accessoire unique par skin (chapeau, casque, couronne, capuche...).
+  function drawSkinDeco(g, id, px) {
+    const P = (rx, ry, col) => { g.fillStyle = col; g.fillRect((rx - 6) * px, (ry - 7) * px, px, px); };
+    if (!id) return;
+    switch (id) {
+      case 'royal': case 'gold':
+        for (let i = -2; i <= 2; i++) P(i, -3, '#fbbf24');
+        P(-2, -4, '#fbbf24'); P(2, -4, '#fbbf24'); P(0, -4, '#fde68a'); break; // couronne
+      case 'violet': case 'galaxy':
+        for (let j = -5; j <= -2; j++) for (let i = -2; i <= 2; i++) if (Math.abs(i) <= j + 5) P(i, j, id === 'galaxy' ? '#4c1d95' : '#6d28d9');
+        P(-2, -2, '#a78bfa'); P(2, -2, '#a78bfa'); break; // chapeau de mage
+      case 'shadow': case 'ninja': case 'arctic':
+        for (let i = -2; i <= 2; i++) { P(i, -3, id === 'arctic' ? '#e0f2fe' : '#1e293b'); P(i, -2, id === 'arctic' ? '#e0f2fe' : '#1e293b'); }
+        P(-3, -2, id === 'arctic' ? '#e0f2fe' : '#1e293b'); P(3, -2, id === 'arctic' ? '#e0f2fe' : '#1e293b'); break; // capuche
+      case 'rose': case 'crimson':
+        for (let i = -3; i <= 3; i++) P(i, -3, id === 'rose' ? '#f472b6' : '#991b1b');
+        P(-3, -2, id === 'rose' ? '#f472b6' : '#991b1b'); P(3, -2, id === 'rose' ? '#f472b6' : '#991b1b'); break; // casque
+      case 'sunset': case 'bubblegum': case 'cyber':
+        for (let i = -3; i <= 3; i++) P(i, -3, id === 'sunset' ? '#ea580c' : id === 'bubblegum' ? '#f472b6' : '#22d3ee');
+        P(3, -2, id === 'sunset' ? '#ea580c' : id === 'bubblegum' ? '#f472b6' : '#22d3ee'); break; // casquette
+      case 'sand':
+        for (let i = -3; i <= 3; i++) { P(i, -3, '#d6bd8a'); P(i, -2, '#d6bd8a'); } break; // turban
+      case 'blood': case 'vampire':
+        P(-3, -3, '#e5e7eb'); P(3, -3, '#e5e7eb'); P(-3, -4, '#e5e7eb'); P(3, -4, '#e5e7eb'); break; // cornes
+      case 'lava': case 'phoenix':
+        P(-2, -4, '#f97316'); P(0, -5, '#fbbf24'); P(2, -4, '#f97316'); P(-1, -4, '#f97316'); P(1, -4, '#fbbf24'); break; // cheveux de feu
+      case 'forest':
+        P(0, -4, '#166534'); P(-1, -4, '#16a34a'); P(1, -4, '#16a34a'); P(0, -3, '#16a34a'); break; // feuille
+      case 'mint':
+        P(-3, -3, '#94a3b8'); P(3, -3, '#94a3b8'); P(-3, -2, '#e2e8f0'); P(3, -2, '#e2e8f0'); break; // cache-oreilles
+      case 'toxic': case 'slime':
+        P(0, -4, id === 'toxic' ? '#84cc16' : '#34d399'); P(-1, -3, id === 'toxic' ? '#84cc16' : '#34d399'); P(1, -3, id === 'toxic' ? '#84cc16' : '#34d399'); break; // antenne / slime
+      case 'void':
+        P(-2, -3, '#c4b5fd'); P(2, -3, '#c4b5fd'); break; // yeux luisants
+      case 'ocean':
+        P(-3, -2, '#0ea5e9'); P(3, -2, '#0ea5e9'); P(0, -3, '#0ea5e9'); break; // lunettes
+      case 'emerald':
+        for (let i = -2; i <= 2; i++) P(i, -3, '#14532d'); break; // capuche légère
+      case 'cyber': break;
+    }
+  }
+  function pixelActor(x, y, color, accent, scale = 3, facing = 1, skinId) {
     // Petit aventurier pixel art : tête, cheveux, tunique, bras et bottes.
     const rows = [
       '...HHHHHH...',
@@ -575,12 +618,14 @@
       '..BBB.BBB...'
     ];
     const px = Math.max(2, Math.round(scale * 0.8));
+    const hair = SKIN_HAIR[skinId] || '#30251f';
     ctx.save(); ctx.translate(Math.round(x / px) * px, Math.round(y / px) * px); ctx.scale(facing, 1);
     for (let ry = 0; ry < rows.length; ry++) for (let rx = 0; rx < rows[ry].length; rx++) {
       const c = rows[ry][rx]; if (c === '.') continue;
-      ctx.fillStyle = c === 'H' ? '#30251f' : c === 'S' ? '#f0c49a' : c === 'E' ? '#172033' : c === 'C' ? color : c === 'A' ? accent : c === 'L' ? '#273449' : '#171717';
+      ctx.fillStyle = c === 'H' ? hair : c === 'S' ? '#f0c49a' : c === 'E' ? '#172033' : c === 'C' ? color : c === 'A' ? accent : c === 'L' ? '#273449' : '#171717';
       ctx.fillRect((rx - 6) * px, (ry - 7) * px, px, px);
     }
+    drawSkinDeco(ctx, skinId, px);
     ctx.restore();
   }
 
