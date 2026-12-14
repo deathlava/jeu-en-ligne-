@@ -31,9 +31,18 @@
       if (!clear(x, y, w, h)) continue;
       if (rng() < 0.5) {
         const gap = 92, gy = y + Math.floor(rng() * Math.max(1, h - gap));
-        if (rng() < 0.5) { walls.push({ x, y, w, h: gy - y }, { x, y: gy + gap, w, h: y + h - gy - gap }); }
-        else { const gx = x + Math.floor(rng() * Math.max(1, w - gap)); walls.push({ x, y, w: gx - x, h }, { x: gx + gap, y, w: x + w - gx - gap, h }); }
+        if (rng() < 0.5) {
+          if (gy - y >= 12) walls.push({ x, y, w, h: gy - y });
+          if (y + h - gy - gap >= 12) walls.push({ x, y: gy + gap, w, h: y + h - gy - gap });
+        }
+        else {
+          const gx = x + Math.floor(rng() * Math.max(1, w - gap));
+          if (gx - x >= 12) walls.push({ x, y, w: gx - x, h });
+          if (x + w - gx - gap >= 12) walls.push({ x: gx + gap, y, w: x + w - gx - gap, h });
+        }
       } else walls.push({ x, y, w, h });
+      // Filet de sécurité : aucun mur invisible (trop fin) ne doit exister.
+      for (let k = walls.length - 1; k >= 0; k--) { const q = walls[k]; if (q.w < 12 || q.h < 12) walls.splice(k, 1); }
     }
     for (let i = 0; i < 22; i++) {
       const s = 44 + Math.floor(rng() * 40);
