@@ -436,6 +436,19 @@
 })();
 </script>
 
-<script src="game.js?v=31"></script>
-<script src="game2.js?v=31"></script>
-<script src="game3.js?v=31"></script>
+<script>
+(async () => {
+  try {
+    const r = await fetch('game.js?v=' + Date.now(), { cache: 'no-store' });
+    const txt = await r.text();
+    const m = txt.match(/AW_VERSION\s*=\s*['"]([^'"]+)['"]/);
+    const v = m ? m[1] : '';
+    const prev = localStorage.getItem('awVersion');
+    if (v && prev && prev !== v) { localStorage.setItem('awVersion', v); location.reload(); }
+    else if (v) localStorage.setItem('awVersion', v);
+  } catch (e) {}
+})();
+</script>
+<script src="game.js?v=32"></script>
+<script src="game2.js?v=32"></script>
+<script src="game3.js?v=32"></script>
