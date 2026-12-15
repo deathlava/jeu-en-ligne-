@@ -336,7 +336,9 @@
       const isLeg = LEGENDARY_ITEMS.some(l => l.id === it.id);
       const legPrice = isLeg ? (LEGENDARY_ITEMS.find(l => l.id === it.id) || {}).price || 0 : 0;
       const priceTxt = owned ? 'Possédé' : isLeg ? '💎 ' + legPrice + ' gemmes' : '💰 ' + it.cost + ' or <i style="color:#67e8f9;">ou 💎 ' + Math.ceil(it.cost / 8) + '</i>';
-      d.innerHTML = `<b><i class="swatch" style="background:${it.body || it.color || '#e2e8f0'};"></i>${it.name}</b><span>${it.desc}<br><br>${priceTxt}</span>`;
+      const statTxt = isWeapon ? '<br>⚔ Dégâts : ' + it.damage + (it.fireCd ? ' • ⏱ ' + it.fireCd + 's' : '') : '';
+      d.title = it.desc + (isWeapon ? ' — Dégâts ' + it.damage : '');
+      d.innerHTML = `<b><i class="swatch" style="background:${it.body || it.color || '#e2e8f0'};"></i>${it.name}</b><span>${it.desc}${statTxt}<br><br>${priceTxt}<br>${owned ? '✅ Dans ton inventaire' : '👉 Clique pour acheter'}</span>`;
       try { d.insertBefore(previewCanvas(isWeapon ? 'weapon' : isSkin ? 'skin' : 'trail', it, it.id), d.firstChild); } catch (e) {}
       const act = () => { if (owned) return; buyRot(it); };
       d.onclick = act; d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
@@ -501,8 +503,22 @@
   function dailyProgress(key, amount) { if (S && !S.mp) challengeProgress(DAILY_CHALLENGES, save.daily, key, amount); }
   function weeklyProgress(key, amount) { challengeProgress(WEEKLY_CHALLENGES, save.weekly, key, amount); }
 
-  // ---- Aperçus dessinés partagés (inventaire + boutique) ----
+  // ---- Aperçus dessinés partagés (inventaire + boutique) — version soignée ----
+  const PREVIEW_SIZE = 84;
   const SKIN_ROWS = ['...HHHHHH..','..HHSSSSHH..','..HSSSSSSH..','..HSESSSEH..','...HSSSSH...','....CCC.....','..AACCCAA...','.AACCCCCAA..','.AACCCCCCAA.','..AACCCAA...','...LL.LL....','...LL.LL....','..BBB.BBB...','..BBB.BBB...'];
+  // Fond commun : dégradé sombre + projecteur + sol
+  function previewBackdrop(g) {
+    const bg = g.createLinearGradient(0, 0, 0, PREVIEW_SIZE);
+    bg.addColorStop(0, '#1c2a44'); bg.addColorStop(1, '#0b1220');
+    g.fillStyle = bg; g.fillRect(0, 0, PREVIEW_SIZE, PREVIEW_SIZE);
+    const spot = g.createRadialGradient(PREVIEW_SIZE / 2, 26, 4, PREVIEW_SIZE / 2, 30, 52);
+    spot.addColorStop(0, 'rgba(148,197,255,.30)'); spot.addColorStop(1, 'rgba(148,197,255,0)');
+    g.fillStyle = spot; g.fillRect(0, 0, PREVIEW_SIZE, PREVIEW_SIZE);
+    g.fillStyle = 'rgba(0,0,0,.30)';
+    g.beginPath(); g.ellipse(PREVIEW_SIZE / 2, PREVIEW_SIZE - 12, 20, 5, 0, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(148,163,184,.35)'; g.lineWidth = 2;
+    g.strokeRect(1, 1, PREVIEW_SIZE - 2, PREVIEW_SIZE - 2);
+  }
   function drawActorPreview(g, color, accent, ox, oy, px, skinId) {
     const hair = (typeof SKIN_HAIR !== 'undefined' && SKIN_HAIR[skinId]) || '#30251f';
     for (let ry = 0; ry < SKIN_ROWS.length; ry++) for (let rx = 0; rx < SKIN_ROWS[ry].length; rx++) {
@@ -510,10 +526,18 @@
       g.fillStyle = ch === 'H' ? hair : ch === 'S' ? '#f0c49a' : ch === 'E' ? '#172033' : ch === 'C' ? color : ch === 'A' ? accent : ch === 'L' ? '#273449' : '#171717';
       g.fillRect(ox + rx * px, oy + ry * px, px, px);
     }
+    // Contour lumineux subtil autour du personnage
+    g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 1;
+    g.strokeRect(ox + 2 * px, oy + 0.5 * px, 7.6 * px, 13.6 * px);
     if (typeof drawSkinDeco === 'function') { g.save(); g.translate(ox + 6 * px, oy + 7 * px); drawSkinDeco(g, skinId, px); g.restore(); }
   }
   function drawGunPreview(g, color, accent, kind, wid) {
-    g.save(); g.translate(6, 28);
+    g.save();
+    g.translate(PREVIEW_SIZE / 2 - 12, PREVIEW_SIZE / 2 + 2);
+    g.scale(1.9, 1.9);
+    // Ombre portée de l'arme
+    g.save(); g.translate(1.5, 2); g.globalAlpha = .35; g.fillStyle = '#000';
+    g.fillStyle = '#000'; g.fillRect(4, -2, 22, 4); g.restore();
     g.fillStyle = color; g.strokeStyle = accent; g.lineWidth = 1.5;
     if (kind === 'melee') {
       const L = wid === 'hammer' || wid === 'axe' ? 18 : 16;
@@ -532,40 +556,39 @@
       g.fillRect(4 + L * 0.3, -5, 5, 3);
       if (wid === 'shotgun') g.fillRect(4, -4, L * 0.7, 2);
       if (wid === 'xbow') { g.beginPath(); g.moveTo(4 + L, -8); g.lineTo(4 + L, 8); g.stroke(); }
+      if (wid === 'plasma') { g.fillStyle = '#c4b5fd'; g.beginPath(); g.arc(4 + L, 0, 3, 0, 7); g.fill(); }
     }
     g.restore();
   }
   // kind : 'weapon' | 'skin' | 'wskin' | 'trail' | 'legend'
   function previewCanvas(kind, def, id, emoji) {
     const c = document.createElement('canvas');
-    c.width = 56; c.height = 56; c.className = 'inv-preview';
+    c.width = PREVIEW_SIZE; c.height = PREVIEW_SIZE; c.className = 'inv-preview';
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    const bg = g.createLinearGradient(0, 0, 0, 56);
-    bg.addColorStop(0, 'rgba(15,23,42,.85)'); bg.addColorStop(1, 'rgba(8,13,24,.85)');
-    g.fillStyle = bg; g.fillRect(0, 0, 56, 56);
+    previewBackdrop(g);
     try {
-      if (kind === 'skin') drawActorPreview(g, (def && def.body) || '#22d3ee', (def && def.accent) || '#155e75', 4, 0, 4, id);
+      if (kind === 'skin') drawActorPreview(g, (def && def.body) || '#22d3ee', (def && def.accent) || '#155e75', 10, 2, 5.5, id);
       else if (kind === 'wskin') drawGunPreview(g, (def && def.color) || '#e2e8f0', (def && def.accent) || '#64748b', 'gun', 'rifle');
       else if (kind === 'trail') {
         for (let i = 0; i < 5; i++) {
           g.globalAlpha = 1 - i * 0.18;
           g.fillStyle = (def && def.color) || '#fde68a';
-          g.beginPath(); g.arc(12 + i * 8, 28 + Math.sin(i) * 8, 5 - i * 0.7, 0, 7); g.fill();
+          g.beginPath(); g.arc(16 + i * 11, 42 + Math.sin(i) * 12, 7 - i * 0.9, 0, 7); g.fill();
         }
         g.globalAlpha = 1;
       }
       else if (kind === 'weapon') drawGunPreview(g, '#e2e8f0', '#64748b', (def && def.kind) || 'gun', id);
-      else if (def && def.body) drawActorPreview(g, def.body, def.accent || '#155e75', 4, 0, 4);
+      else if (typeof LG_SKINS !== 'undefined' && LG_SKINS[id]) { const lg = LG_SKINS[id]; drawActorPreview(g, lg.body, lg.accent, 10, 2, 5.5, id); }
+      else if (id === 'lg_rainbow') { for (let i = 0; i < 6; i++) { g.fillStyle = RAINBOW[i]; g.beginPath(); g.arc(13 + i * 10, 42 + Math.sin(i) * 12, 7 - i * 0.5, 0, 7); g.fill(); } }
+      else if (id === 'lg_frost' || id === 'lg_fire') { const tc = id === 'lg_frost' ? '#93c5fd' : '#f97316'; for (let i = 0; i < 5; i++) { g.globalAlpha = 1 - i * 0.18; g.fillStyle = tc; g.beginPath(); g.arc(16 + i * 11, 42 + Math.sin(i) * 12, 7 - i * 0.9, 0, 7); g.fill(); } g.globalAlpha = 1; }
+      else if (id === 'lg_shiny') drawGunPreview(g, '#fbbf24', '#fde68a', 'gun', 'rifle');
+      else if (def && def.body) drawActorPreview(g, def.body, def.accent || '#155e75', 10, 2, 5.5, id);
       else if (def && def.kind === 'weapon') drawGunPreview(g, '#c4b5fd', '#7c3aed', 'gun', 'plasma');
       else if (def && def.kind === 'trail') {
         const cols = ['#f87171', '#fbbf24', '#a3e635', '#22d3ee', '#f472b6'];
-        for (let i = 0; i < 5; i++) { g.fillStyle = cols[i]; g.beginPath(); g.arc(12 + i * 8, 28 + Math.sin(i) * 8, 5 - i * 0.7, 0, 7); g.fill(); }
+        for (let i = 0; i < 5; i++) { g.fillStyle = cols[i]; g.beginPath(); g.arc(16 + i * 11, 42 + Math.sin(i) * 12, 7 - i * 0.9, 0, 7); g.fill(); }
       }
-      else if (typeof LG_SKINS !== 'undefined' && LG_SKINS[id]) drawActorPreview(g, LG_SKINS[id].body, LG_SKINS[id].accent, 4, 0, 4, id);
-      else if (id === 'lg_rainbow') { for (let i = 0; i < 6; i++) { g.fillStyle = RAINBOW[i]; g.beginPath(); g.arc(10 + i * 7, 28 + Math.sin(i) * 8, 5 - i * 0.4, 0, 7); g.fill(); } }
-      else if (id === 'lg_frost' || id === 'lg_fire') { const tc = id === 'lg_frost' ? '#93c5fd' : '#f97316'; for (let i = 0; i < 5; i++) { g.globalAlpha = 1 - i * 0.18; g.fillStyle = tc; g.beginPath(); g.arc(12 + i * 8, 28 + Math.sin(i) * 8, 5 - i * 0.7, 0, 7); g.fill(); } g.globalAlpha = 1; }
-      else if (id === 'lg_shiny') drawGunPreview(g, '#fbbf24', '#fde68a', 'gun', 'rifle');
-      else { g.font = '26px system-ui'; g.textAlign = 'center'; g.fillText(emoji || '💎', 28, 36); }
+      else { g.font = '34px system-ui'; g.textAlign = 'center'; g.fillText(emoji || '💎', PREVIEW_SIZE / 2, PREVIEW_SIZE / 2 + 12); }
     } catch (e) {}
     return c;
   }
@@ -602,7 +625,8 @@
         if (it.equipped) { d.style.borderColor = '#22d3ee'; d.style.boxShadow = '0 0 0 2px rgba(34,211,238,.45)'; }
         else if (it.owned) { d.style.borderColor = '#4ade80'; }
         else { d.style.opacity = '.55'; }
-        d.innerHTML = `<b>${it.name}${it.legendary ? ' 💎' : ''}</b><span>${it.desc}<br><br>${it.equipped ? '✅ ÉQUIPÉ' : it.owned ? '🟢 Cliquer pour ÉQUIPER' : it.legendary ? '🛒 Achète-la en boutique : 💎 ' + ((it.def && it.def.price) || '?') : '🔒 Non possédé (boutique / légendaire)'}</span>`;
+        d.title = it.desc;
+        d.innerHTML = `<b>${it.name}${it.legendary ? ' 💎' : ''}</b><span>${it.desc}<br><br>${it.equipped ? '✅ ÉQUIPÉ — clic pour retirer' : it.owned ? '🟢 CLIC POUR ÉQUIPER' : it.legendary ? '🛒 Achète-la en boutique : 💎 ' + ((it.def && it.def.price) || '?') : '🔒 Non possédé — va en boutique'}</span>`;
         try { d.insertBefore(previewCanvas(tab === 'skins' ? 'skin' : tab === 'wskins' ? 'wskin' : tab === 'trails' ? 'trail' : tab === 'weapons' ? 'weapon' : 'legend', it.def, it.id, it.legendaryEmoji), d.firstChild); } catch (e) {}
         const act = () => {
           if (it.legendary) {
