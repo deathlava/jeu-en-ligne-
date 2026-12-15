@@ -1,4 +1,4 @@
-const AW_VERSION = '37'; // mis à jour à chaque déploiement
+const AW_VERSION = '38'; // mis à jour à chaque déploiement
 
 /* ---- game1.js ---- */
   const cv = document.getElementById('game');
@@ -175,6 +175,14 @@ const AW_VERSION = '37'; // mis à jour à chaque déploiement
     { id: 'chick', name: 'Poussin de Pâques', cost: 90, body: '#fde047', accent: '#f97316', desc: 'Piou piou ! Bec orange et houppette. Œuf de Pâques.' },
     { id: 'bunny', name: 'Lapin de Pâques', cost: 150, body: '#f9a8d4', accent: '#fbcfe8', desc: 'Grandes oreilles roses, il cache des gemmes. Pâques.' },
     { id: 'choco', name: 'Œuf en chocolat', cost: 200, body: '#78350f', accent: '#fbbf24', desc: 'Coque croustillante, ruban doré. Croque-moi. Pâques.' },
+    { id: 'noel_pere', name: 'Père Noël', cost: 350, body: '#dc2626', accent: '#ffffff', desc: 'Costume rouge, barbe blanche. Ho ho ho ! Noël.' },
+    { id: 'noel_sapin', name: 'Sapin de Noël', cost: 300, body: '#166534', accent: '#fbbf24', desc: 'Étoile dorée et guirlandes. Sapin de Noël.' },
+    { id: 'noel_elfe', name: 'Elfe du Père Noël', cost: 260, body: '#16a34a', accent: '#dc2626', desc: 'Bonnet pointu et oreilles fines. Atelier du pôle Nord.' },
+    { id: 'noel_bonhomme', name: 'Bonhomme de neige', cost: 280, body: '#f8fafc', accent: '#0ea5e9', desc: 'Carotte au nez, chapeau haut de forme. Brrr !' },
+    { id: 'hallow_citrouille', name: 'Citrouille hantée', cost: 340, body: '#f97316', accent: '#166534', desc: 'Jack-o\'-lantern : yeux triangles et sourire denté. Halloween.' },
+    { id: 'hallow_squelette', name: 'Squelette d\'Halloween', cost: 300, body: '#e5e7eb', accent: '#0a0a0a', desc: 'Os croisés et côtes visibles. Halloween.' },
+    { id: 'hallow_fantome', name: 'Fantôme', cost: 250, body: '#f1f5f9', accent: '#94a3b8', desc: 'Drap flottant, yeux creux. Bouuuu ! Halloween.' },
+    { id: 'hallow_sorciere', name: 'Sorcière', cost: 400, body: '#6d28d9', accent: '#22c55e', desc: 'Chapeau pointu, peau verte, chaudron bouillant. Halloween.' },
   ];
   const WEAPON_SKINS = [
     { id: 'steel', name: 'Acier poli', cost: 0, color: '#e2e8f0', accent: '#64748b', bullet: '#fde68a' },

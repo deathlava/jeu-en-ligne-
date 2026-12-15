@@ -557,7 +557,7 @@
   }
 
   // Couleur de cheveux propre à chaque skin (plus de "t-shirt teint" uniquement).
-  const SKIN_HAIR = { sans:'#e5e7eb', papyrus:'#e5e7eb', frisk:'#4b2e1e', chara:'#4b2e1e', scp173:'#8a8266', scp096:'#e5e7eb', scp049:'#0a0a0a', mtf:'#1e293b', f_1x1:'#0a0a0a', f_johndoe:'#111827', f_guest:'#94a3b8', f_twotime:'#0f172a', chick:'#fde047', bunny:'#f9a8d4', choco:'#78350f', cyan:'#0e7490', crimson:'#7f1d1d', emerald:'#166534', violet:'#6d28d9', rose:'#be185d', sunset:'#c2410c', ocean:'#0369a1', forest:'#3f6212', sand:'#a16207', shadow:'#0f172a', blood:'#7f1d1d', mint:'#0f766e', royal:'#4338ca', lava:'#b91c1c', phoenix:'#ea580c', void:'#312e81', toxic:'#4d7c0f', cyber:'#7c3aed', galaxy:'#1e1b4b', ninja:'#0a0a0a', arctic:'#bae6fd', gold:'#92400e', vampire:'#450a0a', bubblegum:'#db2777', slime:'#065f46' };
+  const SKIN_HAIR = { sans:'#e5e7eb', papyrus:'#e5e7eb', frisk:'#4b2e1e', chara:'#4b2e1e', scp173:'#8a8266', scp096:'#e5e7eb', scp049:'#0a0a0a', mtf:'#1e293b', f_1x1:'#0a0a0a', f_johndoe:'#111827', f_guest:'#94a3b8', f_twotime:'#0f172a', chick:'#fde047', bunny:'#f9a8d4', choco:'#78350f', noel_pere:'#f1f5f9', noel_sapin:'#166534', noel_elfe:'#16a34a', noel_bonhomme:'#f8fafc', hallow_citrouille:'#166534', hallow_squelette:'#e5e7eb', hallow_fantome:'#f1f5f9', hallow_sorciere:'#22c55e', cyan:'#0e7490', crimson:'#7f1d1d', emerald:'#166534', violet:'#6d28d9', rose:'#be185d', sunset:'#c2410c', ocean:'#0369a1', forest:'#3f6212', sand:'#a16207', shadow:'#0f172a', blood:'#7f1d1d', mint:'#0f766e', royal:'#4338ca', lava:'#b91c1c', phoenix:'#ea580c', void:'#312e81', toxic:'#4d7c0f', cyber:'#7c3aed', galaxy:'#1e1b4b', ninja:'#0a0a0a', arctic:'#bae6fd', gold:'#92400e', vampire:'#450a0a', bubblegum:'#db2777', slime:'#065f46' };
   // Accessoire unique par skin (chapeau, casque, couronne, capuche...).
   function drawSkinDeco(g, id, px) {
     const P = (rx, ry, col) => { g.fillStyle = col; g.fillRect((rx - 6) * px, (ry - 7) * px, px, px); };
@@ -630,6 +630,32 @@
         P(-1, -5, '#fbcfe8'); P(1, -5, '#fbcfe8'); break; // oreilles
       case 'choco':
         P(-2, 1, '#fbbf24'); P(2, 2, '#fbbf24'); P(0, 5, '#fbbf24'); P(3, 8, '#fbbf24'); break; // éclats dorés
+      // ---- Skins festifs ----
+      case 'noel_pere':
+        for (let i = -3; i <= 3; i++) P(i, -3, '#dc2626'); // bonnet rouge
+        P(0, -4, '#ffffff'); P(1, -4, '#ffffff'); // pompon
+        for (let j = 4; j <= 5; j++) for (let i = -2; i <= 2; i++) P(i, j, '#f1f5f9'); // barbe blanche
+        break;
+      case 'noel_sapin':
+        P(0, -5, '#fbbf24'); P(-1, -4, '#facc15'); P(1, -4, '#facc15'); // étoile
+        P(-2, 8, '#f87171'); P(2, 9, '#60a5fa'); P(0, 11, '#facc15'); break; // boules
+      case 'noel_elfe':
+        for (let i = -2; i <= 2; i++) P(i, -4, '#166534'); P(3, -5, '#dc2626'); P(4, -6, '#dc2626'); // bonnet + pompon
+        P(-3, 4, '#16a34a'); P(3, 4, '#16a34a'); break; // oreilles pointues
+      case 'noel_bonhomme':
+        for (let i = -2; i <= 2; i++) { P(i, -4, '#0f172a'); P(i, -3, '#0f172a'); } // chapeau noir
+        P(-1, 3, '#94a3b8'); P(1, 3, '#94a3b8'); P(0, 4, '#f97316'); P(1, 4, '#f97316'); break; // charbon + nez carotte
+      case 'hallow_citrouille':
+        P(-1, -5, '#166534'); P(0, -6, '#166534'); // pédoncule
+        P(-2, 3, '#7c2d12'); P(2, 3, '#7c2d12'); P(-1, 5, '#7c2d12'); P(0, 5, '#e5e7eb'); P(1, 5, '#7c2d12'); P(-2, 6, '#7c2d12'); P(2, 6, '#7c2d12'); break; // visage découpé
+      case 'hallow_squelette':
+        P(0, 8, '#0a0a0a'); P(-2, 8, '#0a0a0a'); P(2, 8, '#0a0a0a'); P(0, 9, '#0a0a0a'); P(-1, 10, '#0a0a0a'); P(1, 10, '#0a0a0a'); break; // côtes
+      case 'hallow_fantome':
+        P(-2, 3, '#0f172a'); P(2, 3, '#0f172a'); P(0, 5, '#0f172a'); // yeux creux + bouche
+        P(-1, 10, '#e2e8f0'); P(2, 12, '#e2e8f0'); break; // ours du drap
+      case 'hallow_sorciere':
+        for (let i = -2; i <= 2; i++) P(i, -4, '#4c1d95'); P(0, -6, '#4c1d95'); P(1, -5, '#4c1d95'); P(3, -3, '#4c1d95'); // chapeau pointu
+        P(-3, 4, '#22c55e'); P(3, 4, '#22c55e'); break; // traits verts
     }
   }
   const ACTOR_ROWS = [
