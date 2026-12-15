@@ -24,7 +24,7 @@
     walls.push({ x: -T, y: -T, w: ARENA.w + 2 * T, h: T }, { x: -T, y: ARENA.h, w: ARENA.w + 2 * T, h: T },
                { x: -T, y: 0, w: T, h: ARENA.h }, { x: ARENA.w, y: 0, w: T, h: ARENA.h });
     const cx = ARENA.w / 2, cy = ARENA.h / 2;
-    const clear = (x, y, w, h) => !(x < cx + 220 && x + w > cx - 220 && y < cy + 220 && y + h > cy - 220);
+    const clear = (x, y, w, h) => !(x < cx + 280 && x + w > cx - 280 && y < cy + 280 && y + h > cy - 280);
     for (let i = 0; i < 26; i++) {
       const w = 140 + Math.floor(rng() * 340), h = 40 + Math.floor(rng() * 200);
       const x = 90 + rng() * (ARENA.w - 260 - w), y = 90 + rng() * (ARENA.h - 260 - h);

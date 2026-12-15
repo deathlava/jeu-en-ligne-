@@ -987,7 +987,7 @@
     pvpEventClock = 40; pvpEventUntil = 0; pvpEventName = ''; pvpEventId = ''; pvpEventLast = '';
     S = newRun();
     if (S.mp && net.mode === 'host') { S.players = [{ id: 'me', name: 'Hôte', x: W/2, y: H/2, hp: S.s.maxHp, s: JSON.parse(JSON.stringify(S.s)), dead: false, invuln: 10, skin: save.equippedSkin, weaponSkin: save.equippedWeaponSkin, trailSkin: save.equippedTrailSkin }]; }
-    else if (!S.mp) { const sp = spawnPoint(); S.px = sp.x; S.py = sp.y; spawnWave(); }
+    else if (!S.mp) { const cx2 = ARENA.w / 2, cy2 = ARENA.h / 2; const sp = wallAt(cx2, cy2, 50) ? spawnPoint() : { x: cx2, y: cy2 }; S.px = sp.x; S.py = sp.y; spawnWave(); }
     state = 'play'; paused = false; updateHud();
   }
 
