@@ -30,7 +30,7 @@
       const x = 90 + rng() * (ARENA.w - 260 - w), y = 90 + rng() * (ARENA.h - 260 - h);
       if (!clear(x, y, w, h)) continue;
       if (rng() < 0.5) {
-        const gap = 92, gy = y + Math.floor(rng() * Math.max(1, h - gap));
+        const gap = 150, gy = y + Math.floor(rng() * Math.max(1, h - gap));
         if (rng() < 0.5) {
           if (gy - y >= 12) walls.push({ x, y, w, h: gy - y });
           if (y + h - gy - gap >= 12) walls.push({ x, y: gy + gap, w, h: y + h - gy - gap });
@@ -107,7 +107,7 @@
   function spawnPoint(minDist = 0) {
     for (let i = 0; i < 400; i++) {
       const x = 140 + Math.random() * (ARENA.w - 280), y = 140 + Math.random() * (ARENA.h - 280);
-      if (wallAt(x, y, 42)) continue; // large marge : jamais coincé dans un mur
+      if (wallAt(x, y, 60)) continue; // très large marge : jamais coincé ni collé aux murs
       let nearStair = false;
       for (const st of stairsFor((S ? S.mapId : selectedMapId))) if (Math.hypot(st.x - x, st.y - y) < 90) { nearStair = true; break; }
       if (nearStair) continue;
@@ -116,7 +116,7 @@
     }
     // Secours : balayage de la grille pour trouver une case libre garantie.
     for (let gx = 100; gx < ARENA.w - 100; gx += 60) for (let gy = 100; gy < ARENA.h - 100; gy += 60) {
-      if (!wallAt(gx, gy, 30)) return { x: gx, y: gy };
+      if (!wallAt(gx, gy, 60)) return { x: gx, y: gy };
     }
     return { x: ARENA.w / 2, y: ARENA.h / 2 };
   }
@@ -475,7 +475,7 @@
       else if (side === 1) { x = m + Math.random() * (ARENA.w - 2 * m); y = ARENA.h - m; }
       else if (side === 2) { x = m; y = m + Math.random() * (ARENA.h - 2 * m); }
       else { x = ARENA.w - m; y = m + Math.random() * (ARENA.h - 2 * m); }
-      if (wallAt(x, y, r + 8)) continue;
+      if (wallAt(x, y, r + 24)) continue;
       if (minDist && Math.hypot(x - S.px, y - S.py) < minDist) continue;
       return { x, y };
     }
