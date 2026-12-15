@@ -341,7 +341,7 @@
     S.fireT -= dt;
     const canFire = !getWeapon().mag || (S.reloadT <= 0 && S.ammo > 0);
     if ((mouse.down || keys[' ']) && S.fireT <= 0 && canFire) {
-      shootLocal(); S.fireT = getWeapon().fireCd * (S.s.fireCd / 0.35) * (S.rapidT > 0 ? 0.5 : 1);
+      shootLocal(); S.fireT = getWeapon().fireCd * (S.s.fireCd || 1) * (S.rapidT > 0 ? 0.5 : 1);
       if (getWeapon().mag && !S.mp) S.ammo--;
       else if (getWeapon().mag && S.mp) S.ammo--;
     }

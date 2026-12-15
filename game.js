@@ -403,7 +403,7 @@
 
   function baseStats() {
     const b = getBase();
-    return { maxHp: b.maxHp + (save.metaLvl-1)*5, dmg: b.dmg, fireCd: b.fireCd, speed: b.speed, shots: b.shots, pierce: b.pierce, regen: b.regen, magnet: b.magnet, dashCd: 1.4 };
+    return { maxHp: b.maxHp + (save.metaLvl-1)*5, dmg: 1 + Math.max(0, (b.dmg - 10)) * 0.05, fireCd: 1, speed: b.speed, shots: b.shots, pierce: b.pierce, regen: b.regen, magnet: b.magnet, dashCd: 1.4 };
   }
 
   function newRun() {
