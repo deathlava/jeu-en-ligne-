@@ -599,32 +599,71 @@
       case 'cyber': break;
     }
   }
+  const ACTOR_ROWS = [
+    '...HHHHHH...',
+    '..HHSSSSHH..',
+    '..HSSSSSSH..',
+    '..HSESSSEH..',
+    '...HSSSSH...',
+    '....CCC.....',
+    '..AACCCAA...',
+    '.AACCCCCAA..',
+    '.AACCCCCCAA.',
+    '..AACCCAA...',
+    '...LL.LL....',
+    '...LL.LL....',
+    '..BBB.BBB...',
+    '..BBB.BBB...'
+  ];
+  const ACTOR_W = 14, ACTOR_H = 16; // sprite + contour d'1 px tout autour
+  const SPRITE_CACHE = {};
+  // Sprite pré-rendu UNE fois (contour noir, ombrage, reflet dans les yeux), puis blitté net.
+  function actorSprite(color, accent, hair) {
+    const key = color + '|' + accent + '|' + hair;
+    if (SPRITE_CACHE[key]) return SPRITE_CACHE[key];
+    const c = document.createElement('canvas');
+    c.width = ACTOR_W; c.height = ACTOR_H;
+    const g = c.getContext('2d');
+    const filled = (rx, ry) => ry >= 0 && ry < ACTOR_ROWS.length && rx >= 0 && rx < ACTOR_ROWS[ry].length && ACTOR_ROWS[ry][rx] !== '.';
+    const shade = (col, f) => { // assombrit une couleur hex de facteur f (0..1)
+      const n = parseInt(col.slice(1), 16);
+      const r = Math.round(((n >> 16) & 255) * f), gr = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f);
+      return 'rgb(' + r + ',' + gr + ',' + b + ')';
+    };
+    // 1) Contour noir autour de la silhouette
+    g.fillStyle = '#0b1220';
+    for (let ry = 0; ry < ACTOR_ROWS.length; ry++) for (let rx = 0; rx < ACTOR_ROWS[ry].length; rx++) {
+      if (!filled(rx, ry)) continue;
+      if (!filled(rx - 1, ry)) g.fillRect(rx - 1 + 1, ry + 1, 1, 1);
+      if (!filled(rx + 1, ry)) g.fillRect(rx + 1 + 1, ry + 1, 1, 1);
+      if (!filled(rx, ry - 1)) g.fillRect(rx + 1, ry - 1 + 1, 1, 1);
+      if (!filled(rx, ry + 1)) g.fillRect(rx + 1, ry + 1 + 1, 1, 1);
+    }
+    // 2) Couleurs + ombrage (côté droit plus sombre, reflet blanc dans les yeux)
+    for (let ry = 0; ry < ACTOR_ROWS.length; ry++) for (let rx = 0; rx < ACTOR_ROWS[ry].length; rx++) {
+      const ch = ACTOR_ROWS[ry][rx]; if (ch === '.') continue;
+      let col = ch === 'H' ? hair : ch === 'S' ? '#f0c49a' : ch === 'E' ? '#172033' : ch === 'C' ? color : ch === 'A' ? accent : ch === 'L' ? '#273449' : '#3a3a3a';
+      if (ch === 'S' && rx >= 6) col = shade('#f0c49a', .82);           // joue ombrée
+      if (ch === 'C' && !filled(rx + 1, ry)) col = shade(col, .78);     // côté droit de la tunique
+      if (ch === 'A' && !filled(rx - 1, ry)) col = shade(col, .8);      // bras ombré
+      if (ch === 'E' && ry === 3 && rx === 4) col = '#4c6ef5';          // reflet œil
+      if (ch === 'L' && ry === 11) col = shade('#273449', .8);          // bas du pantalon
+      g.fillStyle = col;
+      g.fillRect(rx + 1, ry + 1, 1, 1);
+    }
+    SPRITE_CACHE[key] = c;
+    return c;
+  }
   function pixelActor(x, y, color, accent, scale = 3, facing = 1, skinId) {
-    // Petit aventurier pixel art : tête, cheveux, tunique, bras et bottes.
-    const rows = [
-      '...HHHHHH...',
-      '..HHSSSSHH..',
-      '..HSSSSSSH..',
-      '..HSESSSEH..',
-      '...HSSSSH...',
-      '....CCC.....',
-      '..AACCCAA...',
-      '.AACCCCCAA..',
-      '.AACCCCCCAA.',
-      '..AACCCAA...',
-      '...LL.LL....',
-      '...LL.LL....',
-      '..BBB.BBB...',
-      '..BBB.BBB...'
-    ];
     const px = Math.max(2, Math.round(scale * 0.8));
     const hair = SKIN_HAIR[skinId] || '#30251f';
-    ctx.save(); ctx.translate(Math.round(x / px) * px, Math.round(y / px) * px); ctx.scale(facing, 1);
-    for (let ry = 0; ry < rows.length; ry++) for (let rx = 0; rx < rows[ry].length; rx++) {
-      const c = rows[ry][rx]; if (c === '.') continue;
-      ctx.fillStyle = c === 'H' ? hair : c === 'S' ? '#f0c49a' : c === 'E' ? '#172033' : c === 'C' ? color : c === 'A' ? accent : c === 'L' ? '#273449' : '#171717';
-      ctx.fillRect((rx - 6) * px, (ry - 7) * px, px, px);
-    }
+    const spr = actorSprite(color, accent, hair);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(Math.round(x), Math.round(y));
+    if (facing < 0) ctx.scale(-1, 1);
+    ctx.drawImage(spr, -6 * px - px, -7 * px - px, spr.width * px, spr.height * px);
+    ctx.translate(-6 * px, -7 * px);
     drawSkinDeco(ctx, skinId, px);
     ctx.restore();
   }
