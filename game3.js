@@ -333,7 +333,10 @@
       const owned = isWeapon ? save.unlockedWeapons.includes(it.id) : isSkin ? save.unlockedSkins.includes(it.id) : save.unlockedTrailSkins.includes(it.id);
       const d = document.createElement('div'); d.className = 'card'; d.tabIndex = 0; d.setAttribute('role', 'button');
       if (owned) d.style.opacity = '.75';
-      d.innerHTML = `<b><i class="swatch" style="background:${it.body || it.color || '#e2e8f0'};"></i>${it.name}</b><span>${it.desc}<br><br>${owned ? 'Possédé' : '💰 ' + it.cost + ' or <i style="color:#67e8f9;">ou 💎 ' + Math.ceil(it.cost / 8) + '</i>'}</span>`;
+      const isLeg = LEGENDARY_ITEMS.some(l => l.id === it.id);
+      const legPrice = isLeg ? (LEGENDARY_ITEMS.find(l => l.id === it.id) || {}).price || 0 : 0;
+      const priceTxt = owned ? 'Possédé' : isLeg ? '💎 ' + legPrice + ' gemmes' : '💰 ' + it.cost + ' or <i style="color:#67e8f9;">ou 💎 ' + Math.ceil(it.cost / 8) + '</i>';
+      d.innerHTML = `<b><i class="swatch" style="background:${it.body || it.color || '#e2e8f0'};"></i>${it.name}</b><span>${it.desc}<br><br>${priceTxt}</span>`;
       try { d.insertBefore(previewCanvas(isWeapon ? 'weapon' : isSkin ? 'skin' : 'trail', it, it.id), d.firstChild); } catch (e) {}
       const act = () => { if (owned) return; buyRot(it); };
       d.onclick = act; d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
@@ -352,7 +355,8 @@
       const rotKey = () => WEAPONS.some(w => w.id === it.id) ? 'unlockedWeapons' : SKINS.some(s => s.id === it.id) ? 'unlockedSkins' : 'unlockedTrailSkins';
       const gp = Math.ceil(it.cost / 8);
       let paid = null;
-      if (it.cur === 'gem') {
+      const isLegBuy = !!(LEGENDARY_ITEMS.find(l => l.id === it.id));
+      if (it.cur === 'gem' && isLegBuy) {
         const price = (LEGENDARY_ITEMS.find(l => l.id === it.id) || {}).price || 0;
         if ((save.gems || 0) < price) return;
         save.gems -= price; paid = price + ' 💎';
