@@ -516,7 +516,8 @@
     const x = px !== undefined ? px : S.px, y = py !== undefined ? py : S.py;
     const weapon = getWeapon(weaponId || save.equippedWeapon);
     const n = weapon.kind === 'melee' ? 1 : (shots !== undefined ? shots : Math.max(weapon.pellets || 1, S.s.shots));
-    let d = (dmg !== undefined && ownerId !== 'me' ? weapon.damage : weapon.damage) * (evActive('dmg') ? 2 : 1);
+    const mine = ownerId === undefined || ownerId === (S.localPid || 'me');
+    let d = weapon.damage * (mine ? (S.s.dmg || 1) : 1) * (evActive('dmg') ? 2 : 1);
     // Mécanique unique par arme
     let spread = weapon.spread !== undefined ? weapon.spread : 0.14;
     if (weapon.id === 'smg') spread += Math.min(.14, S.bloom || 0); // bloom : dispersion qui augmente en tirant
