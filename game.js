@@ -410,7 +410,7 @@
     const st = baseStats();
     return {
       t: 0, wave: 1, kills: 0, xp: 0, xpNext: 8 + save.metaLvl * 2, gold: 0,
-      px: W/2, py: H/2, pvx: 0, pvy: 0, fireT: 0, dashT: 0, dashing: 0,
+      px: ARENA.w / 2, py: ARENA.h / 2, pvx: 0, pvy: 0, fireT: 0, dashT: 0, dashing: 0,
       enemies: [], bullets: [], ebullets: [], gems: [], parts: [], texts: [], hearts: [],
       combo: 0, comboT: 0, bestCombo: 0, gemId: 0, heartId: 0,
       perks: {},
