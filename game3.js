@@ -505,7 +505,7 @@
 
   // ---- Aperçus dessinés partagés (inventaire + boutique) — version soignée ----
   const PREVIEW_SIZE = 84;
-  const SKIN_ROWS = ['...HHHHHH..','..HHSSSSHH..','..HSSSSSSH..','..HSESSSEH..','...HSSSSH...','....CCC.....','..AACCCAA...','.AACCCCCAA..','.AACCCCCCAA.','..AACCCAA...','...LL.LL....','...LL.LL....','..BBB.BBB...','..BBB.BBB...'];
+  const SKIN_ROWS = ACTOR_ROWS;
   // Fond commun : dégradé sombre + projecteur + sol
   function previewBackdrop(g) {
     const bg = g.createLinearGradient(0, 0, 0, PREVIEW_SIZE);
@@ -571,7 +571,7 @@
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     previewBackdrop(g);
     try {
-      if (kind === 'skin') drawActorPreview(g, (def && def.body) || '#22d3ee', (def && def.accent) || '#155e75', 8, 0, 5, id);
+      if (kind === 'skin') drawActorPreview(g, (def && def.body) || '#22d3ee', (def && def.accent) || '#155e75', 10, 1, 4.5, id);
       else if (kind === 'wskin') drawGunPreview(g, (def && def.color) || '#e2e8f0', (def && def.accent) || '#64748b', 'gun', 'rifle');
       else if (kind === 'trail') {
         for (let i = 0; i < 5; i++) {
@@ -582,11 +582,11 @@
         g.globalAlpha = 1;
       }
       else if (kind === 'weapon') drawGunPreview(g, '#e2e8f0', '#64748b', (def && def.kind) || 'gun', id);
-      else if (typeof LG_SKINS !== 'undefined' && LG_SKINS[id]) { const lg = LG_SKINS[id]; drawActorPreview(g, lg.body, lg.accent, 8, 0, 5, id); }
+      else if (typeof LG_SKINS !== 'undefined' && LG_SKINS[id]) { const lg = LG_SKINS[id]; drawActorPreview(g, lg.body, lg.accent, 10, 1, 4.5, id); }
       else if (id === 'lg_rainbow') { for (let i = 0; i < 6; i++) { g.fillStyle = RAINBOW[i]; g.beginPath(); g.arc(13 + i * 10, 42 + Math.sin(i) * 12, 7 - i * 0.5, 0, 7); g.fill(); } }
       else if (id === 'lg_frost' || id === 'lg_fire') { const tc = id === 'lg_frost' ? '#93c5fd' : '#f97316'; for (let i = 0; i < 5; i++) { g.globalAlpha = 1 - i * 0.18; g.fillStyle = tc; g.beginPath(); g.arc(16 + i * 11, 42 + Math.sin(i) * 12, 7 - i * 0.9, 0, 7); g.fill(); } g.globalAlpha = 1; }
       else if (id === 'lg_shiny') drawGunPreview(g, '#fbbf24', '#fde68a', 'gun', 'rifle');
-      else if (def && def.body) drawActorPreview(g, def.body, def.accent || '#155e75', 8, 0, 5, id);
+      else if (def && def.body) drawActorPreview(g, def.body, def.accent || '#155e75', 10, 1, 4.5, id);
       else if (def && def.kind === 'weapon') drawGunPreview(g, '#c4b5fd', '#7c3aed', 'gun', 'plasma');
       else if (def && def.kind === 'trail') {
         const cols = ['#f87171', '#fbbf24', '#a3e635', '#22d3ee', '#f472b6'];

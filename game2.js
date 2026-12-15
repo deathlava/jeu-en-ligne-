@@ -600,22 +600,24 @@
     }
   }
   const ACTOR_ROWS = [
-    '...HHHHHH...',
-    '..HHSSSSHH..',
+    '..HHHHHHHH..',
+    '.HHHHHHHHHH.',
+    '.HHSSSSSSHH.',
+    '.HSSEWSEWSH.',
     '..HSSSSSSH..',
-    '..HSESSSEH..',
     '...HSSSSH...',
-    '....CCC.....',
-    '..AACCCAA...',
-    '.AACCCCCAA..',
+    '....CCCC....',
+    '..AACCCCAA..',
     '.AACCCCCCAA.',
-    '..AACCCAA...',
-    '...LL.LL....',
-    '...LL.LL....',
-    '..BBB.BBB...',
-    '..BBB.BBB...'
+    '.AACCCCCCAA.',
+    '..KKKKKKKK..',
+    '..LLL..LLL..',
+    '..LLL..LLL..',
+    '..BBB..BBB..',
+    '.BBBB..BBBB.',
+    '.kkkk..kkkk.'
   ];
-  const ACTOR_W = 14, ACTOR_H = 16; // sprite + contour d'1 px tout autour
+  const ACTOR_W = 14, ACTOR_H = 18; // sprite + contour d'1 px tout autour
   const SPRITE_CACHE = {};
   // Sprite pré-rendu UNE fois (contour noir, ombrage, reflet dans les yeux), puis blitté net.
   function actorSprite(color, accent, hair) {
@@ -642,12 +644,13 @@
     // 2) Couleurs + ombrage (côté droit plus sombre, reflet blanc dans les yeux)
     for (let ry = 0; ry < ACTOR_ROWS.length; ry++) for (let rx = 0; rx < ACTOR_ROWS[ry].length; rx++) {
       const ch = ACTOR_ROWS[ry][rx]; if (ch === '.') continue;
-      let col = ch === 'H' ? hair : ch === 'S' ? '#f0c49a' : ch === 'E' ? '#172033' : ch === 'C' ? color : ch === 'A' ? accent : ch === 'L' ? '#273449' : '#3a3a3a';
+      let col = ch === 'H' ? hair : ch === 'S' ? '#f0c49a' : ch === 'E' ? '#1a2333' : ch === 'W' ? '#ffffff' : ch === 'C' ? color : ch === 'A' ? accent : ch === 'K' ? shade(accent, .55) : ch === 'L' ? '#2b3a52' : ch === 'B' ? '#4b5563' : '#181c24';
       if (ch === 'S' && rx >= 6) col = shade('#f0c49a', .82);           // joue ombrée
+      if (ch === 'H' && ry <= 1 && rx >= 3 && rx <= 6) col = shade(hair, 1.35); // reflet de cheveux
       if (ch === 'C' && !filled(rx + 1, ry)) col = shade(col, .78);     // côté droit de la tunique
+      if (ch === 'C' && ry === 6) col = shade(col, 1.18);               // épaules éclairées
       if (ch === 'A' && !filled(rx - 1, ry)) col = shade(col, .8);      // bras ombré
-      if (ch === 'E' && ry === 3 && rx === 4) col = '#4c6ef5';          // reflet œil
-      if (ch === 'L' && ry === 11) col = shade('#273449', .8);          // bas du pantalon
+      if (ch === 'B' && ry === 14) col = shade('#4b5563', 1.2);         // dessus de botte
       g.fillStyle = col;
       g.fillRect(rx + 1, ry + 1, 1, 1);
     }
