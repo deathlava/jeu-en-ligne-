@@ -557,7 +557,7 @@
   }
 
   // Couleur de cheveux propre à chaque skin (plus de "t-shirt teint" uniquement).
-  const SKIN_HAIR = { cyan:'#0e7490', crimson:'#7f1d1d', emerald:'#166534', violet:'#6d28d9', rose:'#be185d', sunset:'#c2410c', ocean:'#0369a1', forest:'#3f6212', sand:'#a16207', shadow:'#0f172a', blood:'#7f1d1d', mint:'#0f766e', royal:'#4338ca', lava:'#b91c1c', phoenix:'#ea580c', void:'#312e81', toxic:'#4d7c0f', cyber:'#7c3aed', galaxy:'#1e1b4b', ninja:'#0a0a0a', arctic:'#bae6fd', gold:'#92400e', vampire:'#450a0a', bubblegum:'#db2777', slime:'#065f46' };
+  const SKIN_HAIR = { sans:'#e5e7eb', papyrus:'#e5e7eb', frisk:'#4b2e1e', chara:'#4b2e1e', scp173:'#8a8266', scp096:'#e5e7eb', scp049:'#0a0a0a', mtf:'#1e293b', f_1x1:'#0a0a0a', f_johndoe:'#111827', f_guest:'#94a3b8', f_twotime:'#0f172a', chick:'#fde047', bunny:'#f9a8d4', choco:'#78350f', cyan:'#0e7490', crimson:'#7f1d1d', emerald:'#166534', violet:'#6d28d9', rose:'#be185d', sunset:'#c2410c', ocean:'#0369a1', forest:'#3f6212', sand:'#a16207', shadow:'#0f172a', blood:'#7f1d1d', mint:'#0f766e', royal:'#4338ca', lava:'#b91c1c', phoenix:'#ea580c', void:'#312e81', toxic:'#4d7c0f', cyber:'#7c3aed', galaxy:'#1e1b4b', ninja:'#0a0a0a', arctic:'#bae6fd', gold:'#92400e', vampire:'#450a0a', bubblegum:'#db2777', slime:'#065f46' };
   // Accessoire unique par skin (chapeau, casque, couronne, capuche...).
   function drawSkinDeco(g, id, px) {
     const P = (rx, ry, col) => { g.fillStyle = col; g.fillRect((rx - 6) * px, (ry - 7) * px, px, px); };
@@ -597,6 +597,39 @@
       case 'emerald':
         for (let i = -2; i <= 2; i++) P(i, -3, '#14532d'); break; // capuche légère
       case 'cyber': break;
+      // ---- Skins thématisés ----
+      case 'sans':
+        for (let i = -3; i <= 3; i++) { P(i, -3, '#1e3a8a'); P(i, -2, '#1e3a8a'); } // capuche bleue
+        P(-2, 3, '#ffffff'); P(2, 3, '#ffffff'); break; // pupilles blanches
+      case 'papyrus':
+        for (let i = -2; i <= 2; i++) { P(i, 5, '#f97316'); P(i, 6, '#fb923c'); } // écharpe orange
+        P(-3, -3, '#e5e7eb'); P(3, -3, '#e5e7eb'); break; // casque blanc
+      case 'scp173':
+        P(-2, 3, '#3f6212'); P(2, 3, '#3f6212'); P(0, 4, '#3f6212'); break; // traces vertes
+      case 'scp096':
+        P(-2, 4, '#dc2626'); P(2, 4, '#dc2626'); P(-2, 5, '#b91c1c'); P(2, 5, '#b91c1c'); break; // larmes de sang
+      case 'scp049':
+        for (let i = -3; i <= 3; i++) P(i, -3, '#0a0a0a'); // chapeau
+        P(3, 4, '#e5e7eb'); P(4, 4, '#e5e7eb'); P(5, 4, '#e5e7eb'); break; // bec de masque
+      case 'mtf':
+        for (let i = -3; i <= 3; i++) { P(i, -3, '#1e293b'); P(i, -2, '#0f172a'); } // casque tactique
+        P(-1, 3, '#fbbf24'); P(0, 3, '#fbbf24'); P(1, 3, '#fbbf24'); break; // visière ambre
+      case 'f_1x1':
+        P(-2, 3, '#22c55e'); P(2, 3, '#22c55e'); P(-2, 4, '#16a34a'); P(2, 4, '#16a34a'); break; // yeux verts
+      case 'f_johndoe':
+        P(2, 3, '#ef4444'); P(2, 4, '#b91c1c'); break; // œil rouge
+      case 'f_guest':
+        for (let i = -3; i <= 3; i++) P(i, -3, '#64748b'); P(3, -2, '#64748b'); break; // casquette
+      case 'f_twotime':
+        P(-2, -3, '#facc15'); P(-1, -4, '#facc15'); P(2, 3, '#facc15'); break; // stries jaunes
+      case 'chick':
+        P(0, -4, '#f97316'); P(-1, -5, '#f97316'); P(1, -5, '#f97316'); // houppette
+        P(0, 4, '#f97316'); P(1, 4, '#f97316'); break; // bec
+      case 'bunny':
+        for (let j = -6; j <= -3; j++) { P(-1, j, '#f9a8d4'); P(1, j, '#f9a8d4'); }
+        P(-1, -5, '#fbcfe8'); P(1, -5, '#fbcfe8'); break; // oreilles
+      case 'choco':
+        P(-2, 1, '#fbbf24'); P(2, 2, '#fbbf24'); P(0, 5, '#fbbf24'); P(3, 8, '#fbbf24'); break; // éclats dorés
     }
   }
   const ACTOR_ROWS = [

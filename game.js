@@ -1,4 +1,4 @@
-const AW_VERSION = '36'; // mis à jour à chaque déploiement
+const AW_VERSION = '37'; // mis à jour à chaque déploiement
 
 /* ---- game1.js ---- */
   const cv = document.getElementById('game');
@@ -159,31 +159,22 @@ const AW_VERSION = '36'; // mis à jour à chaque déploiement
     { id: 'plasma',  name: 'Arme à plasma',     desc: "LÉGENDAIRE • boules d'énergie lentes",       cost: 60,  cur: 'gem', damage: 70, speed: 430, life: 1.7, fireCd: .75, kind: 'bullet', mag: 8, reload: 2.2, legendary: true },
   ];
   const SKINS = [
-    { id: 'cyan', name: 'Classique cyan', cost: 0, body: '#22d3ee', accent: '#155e75' },
-    { id: 'crimson', name: 'Crimson', cost: 90, body: '#fb7185', accent: '#881337' },
-    { id: 'emerald', name: 'Émeraude', cost: 160, body: '#4ade80', accent: '#14532d' },
-    { id: 'violet', name: 'Nébuleuse', cost: 240, body: '#c084fc', accent: '#581c87' },
-    { id: 'rose', name: 'Chevalier rose', cost: 200, body: '#f9a8d4', accent: '#9d174d' },
-    { id: 'sunset', name: 'Crépuscule', cost: 220, body: '#fb923c', accent: '#7c2d12' },
-    { id: 'ocean', name: 'Abysse', cost: 250, body: '#38bdf8', accent: '#0c4a6e' },
-    { id: 'forest', name: 'Rôdeur des bois', cost: 210, body: '#84cc16', accent: '#365314' },
-    { id: 'sand', name: 'Nomade du désert', cost: 230, body: '#eab308', accent: '#713f12' },
-    { id: 'shadow', name: 'Ombre', cost: 320, body: '#64748b', accent: '#0f172a' },
-    { id: 'blood', name: 'Berseker', cost: 300, body: '#ef4444', accent: '#450a0a' },
-    { id: 'mint', name: 'Menthe glacée', cost: 260, body: '#5eead4', accent: '#134e4a' },
-    { id: 'royal', name: 'Roi déchu', cost: 350, body: '#a5b4fc', accent: '#312e81' },
-    { id: 'lava', name: 'Forgé dans la lave', cost: 380, body: '#f97316', accent: '#7f1d1d' },
-    { id: 'phoenix', name: 'Phénix', cost: 420, body: '#fca5a5', accent: '#b91c1c' },
-    { id: 'void', name: 'Néant', cost: 450, body: '#818cf8', accent: '#1e1b4b' },
-    { id: 'toxic', name: 'Toxic', cost: 280, body: '#a3e635', accent: '#3f6212' },
-    { id: 'cyber', name: 'Cyber', cost: 380, body: '#22d3ee', accent: '#7c3aed' },
-    { id: 'galaxy', name: 'Galaxie', cost: 500, body: '#7c3aed', accent: '#0ea5e9' },
-    { id: 'ninja', name: 'Ninja', cost: 340, body: '#1e293b', accent: '#dc2626' },
-    { id: 'arctic', name: 'Arctique', cost: 300, body: '#e0f2fe', accent: '#0369a1' },
-    { id: 'gold', name: 'Midas', cost: 600, body: '#fbbf24', accent: '#92400e' },
-    { id: 'vampire', name: 'Vampire', cost: 420, body: '#991b1b', accent: '#0a0a0a' },
-    { id: 'bubblegum', name: 'Chewing-gum', cost: 320, body: '#f472b6', accent: '#701a75' },
-    { id: 'slime', name: 'Slime', cost: 360, body: '#34d399', accent: '#065f46' },
+    { id: 'cyan', name: 'Recrue', cost: 0, body: '#22d3ee', accent: '#155e75', desc: 'La tenue de départ. Simple et efficace.' },
+    { id: 'sans', name: 'Squelette relax (Undertale)', cost: 250, body: '#3b82f6', accent: '#1e3a8a', desc: 'Veste bleue, capuche et humour. Boit du ketchup. Undertale.' },
+    { id: 'papyrus', name: 'Garde royal (Undertale)', cost: 280, body: '#e5e7eb', accent: '#f97316', desc: 'Armure blanche et écharpe orange, flambant ! Undertale.' },
+    { id: 'frisk', name: 'Humain tombé (Undertale)', cost: 180, body: '#6366f1', accent: '#a855f7', desc: 'Pull rayé violet, détermination à fond. Undertale.' },
+    { id: 'chara', name: 'Premier tombé (Undertale)', cost: 260, body: '#84cc16', accent: '#fde047', desc: 'Pull vert et jaune... sourire figé. Undertale.' },
+    { id: 'scp173', name: 'SCP-173 La Sculpture', cost: 300, body: '#cdc7a5', accent: '#8a8266', desc: 'Béton et marbre. Ne cligne pas des yeux. Fondation SCP.' },
+    { id: 'scp096', name: 'SCP-096 Le Timide', cost: 320, body: '#e5e7eb', accent: '#dc2626', desc: 'Pâle, larmes de sang. Ne le regarde PAS. Fondation SCP.' },
+    { id: 'scp049', name: 'SCP-049 Le Docteur', cost: 420, body: '#0a0a0a', accent: '#e5e7eb', desc: 'Peste noire, bec de masque. "La guérison est à portée." SCP.' },
+    { id: 'mtf', name: 'MTF Epsilon-11 (SCP)', cost: 450, body: '#334155', accent: '#fbbf24', desc: 'Nine-Tailed Fox : visière ambre, ordre et suppression. SCP.' },
+    { id: 'f_1x1', name: '1x1x1x1 (Forsaken)', cost: 500, body: '#111827', accent: '#22c55e', desc: 'Le hacker légendaire. Yeux verts, code vert. Forsaken.' },
+    { id: 'f_johndoe', name: 'John Doe (Forsaken)', cost: 460, body: '#7f1d1d', accent: '#111827', desc: 'Compte maudit du 24 mars. Rouge sombre. Forsaken.' },
+    { id: 'f_guest', name: 'Guest 1337 (Forsaken)', cost: 120, body: '#e5e7eb', accent: '#64748b', desc: 'Casquette grise du légendaire invité. Forsaken.' },
+    { id: 'f_twotime', name: 'Two Time (Forsaken)', cost: 480, body: '#0f172a', accent: '#facc15', desc: 'Deux fois la douleur, jaune sur noir. Forsaken.' },
+    { id: 'chick', name: 'Poussin de Pâques', cost: 90, body: '#fde047', accent: '#f97316', desc: 'Piou piou ! Bec orange et houppette. Œuf de Pâques.' },
+    { id: 'bunny', name: 'Lapin de Pâques', cost: 150, body: '#f9a8d4', accent: '#fbcfe8', desc: 'Grandes oreilles roses, il cache des gemmes. Pâques.' },
+    { id: 'choco', name: 'Œuf en chocolat', cost: 200, body: '#78350f', accent: '#fbbf24', desc: 'Coque croustillante, ruban doré. Croque-moi. Pâques.' },
   ];
   const WEAPON_SKINS = [
     { id: 'steel', name: 'Acier poli', cost: 0, color: '#e2e8f0', accent: '#64748b', bullet: '#fde68a' },
@@ -293,7 +284,7 @@ const AW_VERSION = '36'; // mis à jour à chaque déploiement
   }
   let save = loadSave();
   if (!save.unlockedWeapons.includes(save.equippedWeapon)) save.equippedWeapon = 'knife';
-  if (!save.unlockedSkins.includes(save.equippedSkin)) save.equippedSkin = 'cyan';
+  if (!SKINS.some(s => s.id === save.equippedSkin)) save.equippedSkin = 'cyan';
   if (!save.unlockedWeaponSkins.includes(save.equippedWeaponSkin)) save.equippedWeaponSkin = 'steel';
   if (!save.unlockedTrailSkins.includes(save.equippedTrailSkin)) save.equippedTrailSkin = 'classic';
   const persist = () => { try { localStorage.setItem(window.awSaveKey || 'arenaWarrior', JSON.stringify(save)); } catch (err) { console.warn('Impossible de sauvegarder la progression.', err); } };
