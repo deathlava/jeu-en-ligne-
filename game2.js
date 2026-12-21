@@ -557,7 +557,7 @@
   }
 
   // Couleur de cheveux propre à chaque skin (plus de "t-shirt teint" uniquement).
-  const SKIN_HAIR = { sans:'#e5e7eb', papyrus:'#e5e7eb', frisk:'#4b2e1e', chara:'#4b2e1e', scp173:'#8a8266', scp096:'#e5e7eb', scp049:'#0a0a0a', mtf:'#1e293b', f_1x1:'#0a0a0a', f_johndoe:'#111827', f_guest:'#94a3b8', f_twotime:'#0f172a', chick:'#fde047', bunny:'#f9a8d4', choco:'#78350f', noel_pere:'#f1f5f9', noel_sapin:'#166534', noel_elfe:'#16a34a', noel_bonhomme:'#f8fafc', hallow_citrouille:'#166534', hallow_squelette:'#e5e7eb', hallow_fantome:'#f1f5f9', hallow_sorciere:'#22c55e', cyan:'#0e7490', crimson:'#7f1d1d', emerald:'#166534', violet:'#6d28d9', rose:'#be185d', sunset:'#c2410c', ocean:'#0369a1', forest:'#3f6212', sand:'#a16207', shadow:'#0f172a', blood:'#7f1d1d', mint:'#0f766e', royal:'#4338ca', lava:'#b91c1c', phoenix:'#ea580c', void:'#312e81', toxic:'#4d7c0f', cyber:'#7c3aed', galaxy:'#1e1b4b', ninja:'#0a0a0a', arctic:'#bae6fd', gold:'#92400e', vampire:'#450a0a', bubblegum:'#db2777', slime:'#065f46' };
+  const SKIN_HAIR = { sans:'#e5e7eb', papyrus:'#e5e7eb', frisk:'#4b2e1e', chara:'#4b2e1e', scp173:'#8a8266', scp096:'#e5e7eb', scp049:'#0a0a0a', mtf:'#1e293b', f_1x1:'#0a0a0a', f_johndoe:'#111827', f_guest:'#94a3b8', f_twotime:'#0f172a', chick:'#fde047', bunny:'#f9a8d4', choco:'#78350f', noel_pere:'#f1f5f9', noel_sapin:'#166534', noel_elfe:'#16a34a', noel_bonhomme:'#f8fafc', hallow_citrouille:'#166534', hallow_squelette:'#e5e7eb', hallow_fantome:'#f1f5f9', hallow_sorciere:'#22c55e', scp682:'#1a2e05', mettaton:'#0a0a0a', asriel:'#f8fafc', toriel:'#f8fafc', flowey:'#e5e7eb', kris:'#1e293b', ralsei:'#0a0a0a', spamton:'#0a0a0a', jevil:'#0a0a0a', n7:'#78350f', shedletsky:'#f0c49a', elliot:'#78350f', noob:'#facc15', c00lkidd:'#dc2626', jason:'#0a0a0a', taph:'#292524', chance:'#78350f', x4:'#0a0a0a', dusekkar:'#f97316', spectre:'#0a0a0a', mafioso:'#0a0a0a', builderman:'#facc15', cyan:'#0e7490', crimson:'#7f1d1d', emerald:'#166534', violet:'#6d28d9', rose:'#be185d', sunset:'#c2410c', ocean:'#0369a1', forest:'#3f6212', sand:'#a16207', shadow:'#0f172a', blood:'#7f1d1d', mint:'#0f766e', royal:'#4338ca', lava:'#b91c1c', phoenix:'#ea580c', void:'#312e81', toxic:'#4d7c0f', cyber:'#7c3aed', galaxy:'#1e1b4b', ninja:'#0a0a0a', arctic:'#bae6fd', gold:'#92400e', vampire:'#450a0a', bubblegum:'#db2777', slime:'#065f46' };
   // Accessoire unique par skin (chapeau, casque, couronne, capuche...).
   function drawSkinDeco(g, id, px) {
     const P = (rx, ry, col) => { g.fillStyle = col; g.fillRect((rx - 6) * px, (ry - 7) * px, px, px); };
@@ -656,6 +656,53 @@
       case 'hallow_sorciere':
         for (let i = -2; i <= 2; i++) P(i, -4, '#4c1d95'); P(0, -6, '#4c1d95'); P(1, -5, '#4c1d95'); P(3, -3, '#4c1d95'); // chapeau pointu
         P(-3, 4, '#22c55e'); P(3, 4, '#22c55e'); break; // traits verts
+      // ---- Skins référence (Forsaken / Deltarune / SCP) ----
+      case 'scp682':
+        P(-2, -4, '#e5e7eb'); P(0, -5, '#e5e7eb'); P(2, -4, '#e5e7eb'); P(-3, 3, '#facc15'); P(3, 3, '#facc15'); break; // épines + yeux jaunes
+      case 'mettaton':
+        for (let i = -3; i <= 3; i++) { P(i, 2, '#f0abfc'); P(i, 4, '#f0abfc'); } P(-3, 3, '#f0abfc'); P(3, 3, '#f0abfc'); // cadre écran
+        P(-1, 3, '#f43f5e'); P(1, 3, '#f43f5e'); break; // yeux écran
+      case 'asriel':
+        P(-3, -3, '#e2e8f0'); P(3, -3, '#e2e8f0'); P(-4, -2, '#e2e8f0'); P(4, -2, '#e2e8f0'); break; // cornes
+      case 'toriel':
+        P(-3, -3, '#f8fafc'); P(3, -3, '#f8fafc'); P(-4, 3, '#f8fafc'); P(-4, 5, '#f8fafc'); P(4, 3, '#f8fafc'); P(4, 5, '#f8fafc'); break; // cornes + oreilles tombantes
+      case 'flowey':
+        P(-3, -4, '#facc15'); P(0, -5, '#facc15'); P(3, -4, '#facc15'); P(-3, -2, '#facc15'); P(3, -2, '#facc15'); // pétales
+        P(0, 3, '#4a4a4a'); break; // bouille
+      case 'ralsei':
+        P(-2, -4, '#14532d'); P(0, -5, '#14532d'); P(2, -4, '#14532d'); P(-3, -3, '#166534'); P(3, -3, '#166534'); // chapeau vert
+        for (let i = -2; i <= 2; i++) P(i, 5, '#f472b6'); break; // écharpe rose
+      case 'spamton':
+        P(-2, 3, '#f43f5e'); P(2, 3, '#f43f5e'); P(-1, 3, '#f8fafc'); P(1, 3, '#f8fafc'); // lunettes bicolores
+        P(3, 4, '#f8b4b4'); P(4, 4, '#f8b4b4'); break; // long nez
+      case 'jevil':
+        P(-3, -4, '#7c3aed'); P(-3, -5, '#fde047'); P(3, -4, '#fde047'); P(3, -5, '#7c3aed'); break; // cornes de jester
+      case 'n7':
+        for (let i = -3; i <= 3; i++) P(i, -3, '#dc2626'); P(3, -2, '#dc2626'); break; // casquette rouge
+      case 'shedletsky':
+        P(-2, 3, '#0f172a'); P(-1, 3, '#0f172a'); P(1, 3, '#0f172a'); P(2, 3, '#0f172a'); break; // lunettes noires
+      case 'elliot':
+        for (let i = -3; i <= 3; i++) P(i, -3, '#dc2626'); P(3, -2, '#b91c1c'); break; // casquette livreur
+      case 'c00lkidd':
+        P(0, 4, '#7f1d1d'); P(-2, 5, '#7f1d1d'); P(2, 5, '#7f1d1d'); break; // large sourire
+      case 'jason':
+        for (let j = 2; j <= 5; j++) for (let i = -2; i <= 2; i++) P(i, j, '#e5e7eb'); // masque de hockey
+        P(-2, 3, '#dc2626'); P(2, 3, '#dc2626'); P(0, 4, '#0a0a0a'); P(-1, 5, '#dc2626'); P(1, 5, '#dc2626'); break; // marques rouges + trous
+      case 'chance':
+        for (let i = -3; i <= 3; i++) P(i, -3, '#334155'); P(0, -4, '#334155'); P(3, -2, '#334155'); break; // fédora
+      case 'x4':
+        P(-2, -4, '#0a0a0a'); P(0, -5, '#0a0a0a'); P(2, -4, '#0a0a0a'); // épines noires
+        P(0, 3, '#dc2626'); P(-1, 4, '#dc2626'); P(1, 4, '#dc2626'); P(0, 5, '#dc2626'); break; // croix rouge
+      case 'dusekkar':
+        for (let i = -3; i <= 3; i++) { P(i, -4, '#0f172a'); P(i, -3, '#0f172a'); } P(4, -2, '#0f172a'); // manteau de mage
+        P(-2, 3, '#22c55e'); P(2, 3, '#22c55e'); P(0, 4, '#166534'); break; // visage de citrouille
+      case 'spectre':
+        P(-2, 3, '#a78bfa'); P(2, 3, '#a78bfa'); P(-2, 4, '#7c3aed'); P(2, 4, '#7c3aed'); break; // yeux violets
+      case 'mafioso':
+        for (let i = -3; i <= 3; i++) P(i, -3, '#1e293b'); P(0, -4, '#1e293b'); P(3, -2, '#1e293b'); P(4, -2, '#1e293b'); // fédora
+        P(0, 7, '#dc2626'); P(0, 8, '#dc2626'); break; // cravate rouge
+      case 'builderman':
+        for (let i = -3; i <= 3; i++) P(i, -3, '#facc15'); P(-3, -2, '#eab308'); P(3, -2, '#eab308'); break; // casque de chantier
     }
   }
   const ACTOR_ROWS = [

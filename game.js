@@ -1,4 +1,4 @@
-const AW_VERSION = '38'; // mis à jour à chaque déploiement
+const AW_VERSION = '39'; // mis à jour à chaque déploiement
 
 /* ---- game1.js ---- */
   const cv = document.getElementById('game');
@@ -183,6 +183,28 @@ const AW_VERSION = '38'; // mis à jour à chaque déploiement
     { id: 'hallow_squelette', name: 'Squelette d\'Halloween', cost: 300, body: '#e5e7eb', accent: '#0a0a0a', desc: 'Os croisés et côtes visibles. Halloween.' },
     { id: 'hallow_fantome', name: 'Fantôme', cost: 250, body: '#f1f5f9', accent: '#94a3b8', desc: 'Drap flottant, yeux creux. Bouuuu ! Halloween.' },
     { id: 'hallow_sorciere', name: 'Sorcière', cost: 400, body: '#6d28d9', accent: '#22c55e', desc: 'Chapeau pointu, peau verte, chaudron bouillant. Halloween.' },
+    { id: 'scp682', name: 'SCP-682 Le Lézard', cost: 480, body: '#4d7c0f', accent: '#1a2e05', desc: 'Reptile géant indestructible, échiné et furieux. Fondation SCP.' },
+    { id: 'mettaton', name: 'Mettaton (Undertale)', cost: 440, body: '#c084fc', accent: '#f0abfc', desc: 'Robot écran rose, EX-QUI-SITE ! Undertale.' },
+    { id: 'asriel', name: 'Asriel (Undertale)', cost: 380, body: '#f8fafc', accent: '#22c55e', desc: 'Prince des monstres, cornes et robe rayée. Undertale.' },
+    { id: 'toriel', name: 'Toriel (Undertale)', cost: 360, body: '#7c3aed', accent: '#f8fafc', desc: 'Mère Toriel, robe violette, longues oreilles. Undertale.' },
+    { id: 'flowey', name: 'Flowey (Undertale)', cost: 340, body: '#fde047', accent: '#e5e7eb', desc: 'Une fleur qui rit... gare à ses pétales. Undertale.' },
+    { id: 'kris', name: 'Kris (Deltarune)', cost: 300, body: '#312e81', accent: '#64748b', desc: 'Armure bleu nuit, cheveux sombres. Deltarune.' },
+    { id: 'ralsei', name: 'Ralsei (Deltarune)', cost: 320, body: '#166534', accent: '#f472b6', desc: 'Prince des ténèbres, chapeau vert et écharpe rose. Deltarune.' },
+    { id: 'spamton', name: 'Spamton (Deltarune)', cost: 380, body: '#f8fafc', accent: '#f43f5e', desc: 'GRAND SHOT SPAMTON ! Lunettes roses, long nez. [SPAM] Deltarune.' },
+    { id: 'jevil', name: 'Jevil (Deltarune)', cost: 420, body: '#4c1d95', accent: '#fde047', desc: 'Bouffon fou, chapeau de jester. "Je peux tout faire !" Deltarune.' },
+    { id: 'n7', name: '007n7 (Forsaken)', cost: 300, body: '#1d4ed8', accent: '#dc2626', desc: 'Veste bleue et casquette rouge, cloneur. Forsaken.' },
+    { id: 'shedletsky', name: 'Shedletsky (Forsaken)', cost: 320, body: '#facc15', accent: '#78350f', desc: 'Le créateur légendaire, lunettes noires et poulet. Forsaken.' },
+    { id: 'elliot', name: 'Elliot (Forsaken)', cost: 280, body: '#dc2626', accent: '#fbbf24', desc: 'Livreur de pizza, soutien de l\'équipe. Forsaken.' },
+    { id: 'noob', name: 'Noob (Forsaken)', cost: 100, body: '#3b82f6', accent: '#22c55e', desc: 'Torse bleu, jambes vertes. Le classique. Forsaken.' },
+    { id: 'c00lkidd', name: 'C00lkidd (Forsaken)', cost: 400, body: '#dc2626', accent: '#7f1d1d', desc: 'Tout en rouge, l\'enfant terreur. Forsaken.' },
+    { id: 'jason', name: 'Jason (Forsaken)', cost: 360, body: '#1e293b', accent: '#e5e7eb', desc: 'Masque de hockey blanc, machette au clair de lune. Forsaken.' },
+    { id: 'taph', name: 'Taph (Forsaken)', cost: 340, body: '#78350f', accent: '#292524', desc: 'Capuche marron, silencieux et rapide. Forsaken.' },
+    { id: 'chance', name: 'Chance (Forsaken)', cost: 380, body: '#e5e7eb', accent: '#7f1d1d', desc: 'Fédora et cartes en main : tout est question de chance. Forsaken.' },
+    { id: 'x4', name: '1x4 (Forsaken)', cost: 440, body: '#f8fafc', accent: '#dc2626', desc: 'Version corrompue, croix rouge et épines noires. Forsaken.' },
+    { id: 'dusekkar', name: 'Dusekkar (Forsaken)', cost: 430, body: '#f97316', accent: '#0f172a', desc: 'Tête de citrouille et manteau de mage. Forsaken.' },
+    { id: 'spectre', name: 'The Spectre (Forsaken)', cost: 460, body: '#1e1b4b', accent: '#7c3aed', desc: 'Ombre spectrale aux yeux violets. Forsaken.' },
+    { id: 'mafioso', name: 'Mafioso (Forsaken)', cost: 450, body: '#0a0a0a', accent: '#dc2626', desc: 'Costume noir, fédora et cravate rouge. Il ne discute pas. Forsaken.' },
+    { id: 'builderman', name: 'Builderman (Forsaken)', cost: 330, body: '#2563eb', accent: '#facc15', desc: 'Casque de chantier jaune, le bâtisseur. Forsaken.' },
   ];
   const WEAPON_SKINS = [
     { id: 'steel', name: 'Acier poli', cost: 0, color: '#e2e8f0', accent: '#64748b', bullet: '#fde68a' },
