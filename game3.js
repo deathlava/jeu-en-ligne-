@@ -522,7 +522,7 @@
   function drawActorPreview(g, color, accent, ox, oy, px, skinId) {
     const hair = (typeof SKIN_HAIR !== 'undefined' && SKIN_HAIR[skinId]) || '#30251f';
     if (typeof actorSprite === 'function') {
-      const spr = actorSprite(color, accent, hair);
+      const spr = actorSprite(color, accent, hair, (typeof SKIN_PAL !== 'undefined' && SKIN_PAL[skinId]) || undefined);
       g.save(); g.imageSmoothingEnabled = false;
       g.drawImage(spr, ox, oy, spr.width * px, spr.height * px);
       g.restore();

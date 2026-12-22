@@ -1,4 +1,4 @@
-const AW_VERSION = '40'; // mis à jour à chaque déploiement
+const AW_VERSION = '41'; // mis à jour à chaque déploiement
 
 /* ---- game1.js ---- */
   const cv = document.getElementById('game');

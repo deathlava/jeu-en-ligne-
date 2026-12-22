@@ -558,6 +558,47 @@
 
   // Couleur de cheveux propre à chaque skin (plus de "t-shirt teint" uniquement).
   const SKIN_HAIR = { sans:'#e5e7eb', papyrus:'#e5e7eb', frisk:'#4b2e1e', chara:'#4b2e1e', scp173:'#8a8266', scp096:'#e5e7eb', scp049:'#0a0a0a', mtf:'#1e293b', f_1x1:'#0a0a0a', f_johndoe:'#111827', f_guest:'#94a3b8', f_twotime:'#0f172a', chick:'#fde047', bunny:'#f9a8d4', choco:'#78350f', noel_pere:'#f1f5f9', noel_sapin:'#166534', noel_elfe:'#16a34a', noel_bonhomme:'#f8fafc', hallow_citrouille:'#166534', hallow_squelette:'#e5e7eb', hallow_fantome:'#f1f5f9', hallow_sorciere:'#22c55e', scp682:'#1a2e05', mettaton:'#0a0a0a', asriel:'#f8fafc', toriel:'#f8fafc', flowey:'#e5e7eb', kris:'#1e293b', ralsei:'#0a0a0a', spamton:'#0a0a0a', jevil:'#0a0a0a', n7:'#78350f', shedletsky:'#f0c49a', elliot:'#78350f', noob:'#facc15', c00lkidd:'#dc2626', jason:'#0a0a0a', taph:'#292524', chance:'#78350f', x4:'#0a0a0a', dusekkar:'#f97316', spectre:'#0a0a0a', mafioso:'#0a0a0a', builderman:'#facc15', cyan:'#0e7490', crimson:'#7f1d1d', emerald:'#166534', violet:'#6d28d9', rose:'#be185d', sunset:'#c2410c', ocean:'#0369a1', forest:'#3f6212', sand:'#a16207', shadow:'#0f172a', blood:'#7f1d1d', mint:'#0f766e', royal:'#4338ca', lava:'#b91c1c', phoenix:'#ea580c', void:'#312e81', toxic:'#4d7c0f', cyber:'#7c3aed', galaxy:'#1e1b4b', ninja:'#0a0a0a', arctic:'#bae6fd', gold:'#92400e', vampire:'#450a0a', bubblegum:'#db2777', slime:'#065f46' };
+  // Palettes par skin : couleurs exactes (visage S, yeux E, bras A, torse C, jambes L) pour ressembler aux vrais persos.
+  const SKIN_PAL = {
+    noob:{S:'#f5cd30',A:'#f5cd30',C:'#1d6fd6',L:'#3f9e3f'},
+    f_guest:{S:'#f5cd30',A:'#f5cd30',C:'#e5e7eb',L:'#9aa3ad'},
+    builderman:{S:'#f5cd30',A:'#f5cd30',C:'#2563eb',L:'#6b7280'},
+    shedletsky:{S:'#f5cd30',A:'#f5cd30',C:'#facc15',L:'#1f2937'},
+    elliot:{S:'#f5cd30',A:'#f5cd30',C:'#dc2626',L:'#1f2937'},
+    n7:{S:'#f5cd30',A:'#f5cd30',C:'#1d4ed8',L:'#1f2937'},
+    f_twotime:{S:'#f5cd30',A:'#0f172a',C:'#0f172a',L:'#0f172a'},
+    mafioso:{S:'#f5cd30',A:'#0a0a0a',C:'#0a0a0a',L:'#0a0a0a'},
+    chance:{S:'#f5cd30',A:'#e5e7eb',C:'#e5e7eb',L:'#7f1d1d'},
+    c00lkidd:{S:'#e0362a',A:'#e0362a',C:'#dc2626',L:'#b91c1c',E:'#450a0a'},
+    f_johndoe:{S:'#b91c1c',A:'#111827',C:'#111827',L:'#7f1d1d',E:'#ef4444'},
+    f_1x1:{S:'#d7dade',A:'#111827',C:'#111827',L:'#334155',E:'#22c55e'},
+    jason:{S:'#ececec',A:'#1e293b',C:'#1e293b',L:'#1e293b',E:'#111827'},
+    taph:{S:'#78350f',A:'#78350f',C:'#78350f',L:'#292524'},
+    x4:{S:'#f8fafc',A:'#e5e7eb',C:'#f8fafc',L:'#dc2626',E:'#dc2626'},
+    dusekkar:{S:'#f97316',E:'#166534',A:'#0f172a',C:'#0f172a',L:'#0f172a'},
+    spectre:{S:'#312e81',E:'#a78bfa',A:'#1e1b4b',C:'#1e1b4b',L:'#312e81'},
+    sans:{S:'#e5e7eb'},
+    papyrus:{S:'#e5e7eb',A:'#e5e7eb'},
+    scp173:{S:'#cdc7a5',A:'#cdc7a5',L:'#cdc7a5'},
+    scp096:{S:'#e9e9e9',A:'#e9e9e9'},
+    scp049:{S:'#e5e7eb',A:'#0a0a0a',L:'#0a0a0a'},
+    scp682:{S:'#4d7c0f',A:'#4d7c0f',L:'#3f6212'},
+    mettaton:{S:'#c084fc',A:'#c084fc',L:'#7e22ce'},
+    asriel:{S:'#f8fafc',A:'#f8fafc',L:'#334155'},
+    flowey:{S:'#fde047',A:'#16a34a',L:'#166534'},
+    kris:{S:'#312e81',A:'#312e81',L:'#1e293b'},
+    ralsei:{S:'#f1e4cf',A:'#166534',L:'#14532d'},
+    spamton:{S:'#f8fafc',A:'#0f172a',C:'#0f172a',L:'#0f172a'},
+    jevil:{S:'#c4b5fd',A:'#4c1d95',L:'#4c1d95'},
+    chick:{S:'#fde047',A:'#fde047',L:'#f97316'},
+    bunny:{S:'#f9a8d4',A:'#f9a8d4',L:'#f9a8d4'},
+    noel_pere:{A:'#dc2626',L:'#dc2626'},
+    noel_bonhomme:{A:'#f8fafc',L:'#f8fafc'},
+    hallow_citrouille:{S:'#f97316',A:'#f97316',L:'#166534'},
+    hallow_squelette:{S:'#e5e7eb',A:'#e5e7eb',L:'#e5e7eb'},
+    hallow_fantome:{A:'#f1f5f9',L:'#f1f5f9',E:'#0f172a'},
+    hallow_sorciere:{S:'#84cc16',A:'#6d28d9',L:'#4c1d95'},
+  };
   // Accessoire unique par skin (chapeau, casque, couronne, capuche...).
   function drawSkinDeco(g, id, px) {
     const P = (rx, ry, col) => { g.fillStyle = col; g.fillRect((rx - 6) * px, (ry - 7) * px, px, px); };
@@ -726,8 +767,8 @@
   const ACTOR_W = 14, ACTOR_H = 18; // sprite + contour d'1 px tout autour
   const SPRITE_CACHE = {};
   // Sprite pré-rendu UNE fois (contour noir, ombrage, reflet dans les yeux), puis blitté net.
-  function actorSprite(color, accent, hair) {
-    const key = color + '|' + accent + '|' + hair;
+  function actorSprite(color, accent, hair, pal) {
+    const key = color + '|' + accent + '|' + hair + '|' + (pal ? JSON.stringify(pal) : '');
     if (SPRITE_CACHE[key]) return SPRITE_CACHE[key];
     const c = document.createElement('canvas');
     c.width = ACTOR_W; c.height = ACTOR_H;
@@ -750,8 +791,9 @@
     // 2) Couleurs + ombrage (côté droit plus sombre, reflet blanc dans les yeux)
     for (let ry = 0; ry < ACTOR_ROWS.length; ry++) for (let rx = 0; rx < ACTOR_ROWS[ry].length; rx++) {
       const ch = ACTOR_ROWS[ry][rx]; if (ch === '.') continue;
-      let col = ch === 'H' ? hair : ch === 'S' ? '#f0c49a' : ch === 'E' ? '#1a2333' : ch === 'W' ? '#ffffff' : ch === 'C' ? color : ch === 'A' ? accent : ch === 'K' ? shade(accent, .55) : ch === 'L' ? '#2b3a52' : ch === 'B' ? '#4b5563' : '#181c24';
-      if (ch === 'S' && rx >= 6) col = shade('#f0c49a', .82);           // joue ombrée
+      const base = { H: hair, S: '#f0c49a', E: '#1a2333', W: '#ffffff', C: color, A: accent, K: shade(accent, .55), L: '#2b3a52', B: '#4b5563' };
+      let col = (pal && pal[ch]) || base[ch] || '#181c24';
+      if (ch === 'S' && rx >= 6) col = shade(col, .82);           // joue ombrée
       if (ch === 'H' && ry <= 1 && rx >= 3 && rx <= 6) col = shade(hair, 1.35); // reflet de cheveux
       if (ch === 'C' && !filled(rx + 1, ry)) col = shade(col, .78);     // côté droit de la tunique
       if (ch === 'C' && ry === 6) col = shade(col, 1.18);               // épaules éclairées
@@ -766,13 +808,13 @@
   function pixelActor(x, y, color, accent, scale = 3, facing = 1, skinId) {
     const px = Math.max(2, Math.round(scale * 0.8));
     const hair = SKIN_HAIR[skinId] || '#30251f';
-    const spr = actorSprite(color, accent, hair);
+    const spr = actorSprite(color, accent, hair, SKIN_PAL[skinId]);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.translate(Math.round(x), Math.round(y));
     if (facing < 0) ctx.scale(-1, 1);
     ctx.drawImage(spr, -6 * px - px, -7 * px - px, spr.width * px, spr.height * px);
-    ctx.translate(-6 * px, -7 * px);
+    ctx.translate(-px, -px); // accessoires alignes comme dans l'apercu
     drawSkinDeco(ctx, skinId, px);
     ctx.restore();
   }
