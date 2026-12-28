@@ -1,4 +1,4 @@
-const AW_VERSION = '42'; // mis à jour à chaque déploiement
+const AW_VERSION = '43'; // mis à jour à chaque déploiement
 
 /* ---- game1.js ---- */
   const cv = document.getElementById('game');
@@ -521,8 +521,8 @@ const AW_VERSION = '42'; // mis à jour à chaque déploiement
     const ay = (keys.arrowdown ? 1 : 0) - (keys.arrowup ? 1 : 0);
     if (ax || ay) ang = Math.atan2(ay, ax);
     else if (!S.mp) {
-      // Tuto (solo) : visee automatique sur l'ennemi le plus proche.
-      if (S.enemies.length) {
+      // Tuto : visee automatique UNIQUEMENT pendant la premiere partie du compte.
+      if (save.runs === 0 && S.enemies.length) {
         let target = S.enemies[0], best = Infinity;
         for (const enemy of S.enemies) { const d = Math.hypot(enemy.x - S.px, enemy.y - S.py); if (d < best) { best = d; target = enemy; } }
         ang = Math.atan2(target.y - S.py, target.x - S.px);
