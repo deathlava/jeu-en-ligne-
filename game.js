@@ -1,4 +1,4 @@
-const AW_VERSION = '41'; // mis à jour à chaque déploiement
+const AW_VERSION = '42'; // mis à jour à chaque déploiement
 
 /* ---- game1.js ---- */
   const cv = document.getElementById('game');
@@ -520,16 +520,17 @@ const AW_VERSION = '41'; // mis à jour à chaque déploiement
     const ax = (keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0);
     const ay = (keys.arrowdown ? 1 : 0) - (keys.arrowup ? 1 : 0);
     if (ax || ay) ang = Math.atan2(ay, ax);
-    else if (S.mp) {
-      const selfId = S.localPid || 'me';
-      const targets = S.players.filter(p => !p.dead && p.id !== selfId && (p.invuln || 0) <= 0);
-      if (targets.length) { let target = targets[0], best = Infinity; for (const p of targets) { const d = Math.hypot(p.x-S.px,p.y-S.py); if (d < best) { best=d; target=p; } } ang = Math.atan2(target.y-S.py,target.x-S.px); }
-      else ang = Math.atan2(mouse.y + cam.y - S.py, mouse.x + cam.x - S.px);
-    } else if (S.enemies.length) {
-      let target = S.enemies[0], best = Infinity;
-      for (const enemy of S.enemies) { const d = Math.hypot(enemy.x - S.px, enemy.y - S.py); if (d < best) { best = d; target = enemy; } }
-      ang = Math.atan2(target.y - S.py, target.x - S.px);
-    } else ang = Math.atan2(mouse.y + cam.y - S.py, mouse.x + cam.x - S.px);
+    else if (!S.mp) {
+      // Tuto (solo) : visee automatique sur l'ennemi le plus proche.
+      if (S.enemies.length) {
+        let target = S.enemies[0], best = Infinity;
+        for (const enemy of S.enemies) { const d = Math.hypot(enemy.x - S.px, enemy.y - S.py); if (d < best) { best = d; target = enemy; } }
+        ang = Math.atan2(target.y - S.py, target.x - S.px);
+      } else ang = Math.atan2(mouse.y + cam.y - S.py, mouse.x + cam.x - S.px);
+    } else {
+      // PvP : visee a la souris.
+      ang = Math.atan2(mouse.y + cam.y - S.py, mouse.x + cam.x - S.px);
+    }
     fireVolley(ang, undefined, undefined, undefined, undefined, S.mp ? (S.localPid || 'me') : 'me');
     if (S.mp && net.mode === 'guest') send(net.hostConn, { t: 's', a: ang, w: save.equippedWeapon });
   }
