@@ -739,15 +739,16 @@
     const dDone = DAILY_CHALLENGES.filter(ch => (save.daily.prog[ch.id] || 0) >= ch.goal).length;
     const wDone = WEEKLY_CHALLENGES.filter(ch => (save.weekly.prog[ch.id] || 0) >= ch.goal).length;
     const hist = save.history.length ? '<br><b>Historique :</b> ' + save.history.slice(0, 3).map(h => `${h.d} ${h.mp ? 'PvP' : 'v.' + h.wave} ${h.win ? '🏆' : ''}`).join(' • ') : '';
+        const xpPct = Math.min(100, Math.round(save.xp / save.xpNext * 100));
+    const chRow = (ch, pr) => '<div class="mch"><span>' + ch.name + '</span><span><b>' + Math.min(ch.goal, pr) + '/' + ch.goal + '</b> <span style="color:#67e8f9;">+' + ch.reward + ' 💎</span>' + (pr >= ch.goal ? ' ✅' : '') + '</span></div>';
+    const chCard = (t, list, prog) => '<div class="mcard"><h3>' + t + '</h3>' + list.map(ch => chRow(ch, prog[ch.id] || 0)).join('') + '</div>';
     document.getElementById('profile-stats').innerHTML =
-      `${title} — Niveau d'arène : <b>${save.metaLvl}</b> • XP : ${save.xp}/${save.xpNext}` +
-      ' <span style="color:#64748b;">(XP gagné en éliminant des ennemis et en finissant des parties • chaque niveau : +5 PV max et +5% dégâts permanents)</span><br>' +
-      `Or : <b>${save.gold} 💰</b> • Gemmes : <b>${save.gems || 0} 💎</b> <span style="color:#64748b;">(servent aux légendaires de la boutique)</span><br>` +
-      `Meilleure vague : <b>${save.bestWave}</b> • Parties : ${save.runs} • Éliminations : ${save.totalKills}<br>` +
-      `Arme : ${getWeapon().name} • Skin : ${getSkin().name}<br>` +
-      `Défis du jour : ${dDone}/${DAILY_CHALLENGES.length} ✅ • Défis de la semaine : ${wDone}/${WEEKLY_CHALLENGES.length} ✅` +
-      '<br><b>🎯 Défis du jour (solo, rapportent des gemmes 💎) :</b><br>' + DAILY_CHALLENGES.map(ch => { const pr = Math.min(ch.goal, save.daily.prog[ch.id] || 0); return '• ' + ch.name + ' : <b>' + pr + '/' + ch.goal + '</b> ' + (pr >= ch.goal ? '✅' : '') + ' (+' + ch.reward + ' 💎)'; }).join('<br>') +
-      '<br><b>🗓️ Défis de la semaine :</b><br>' + WEEKLY_CHALLENGES.map(ch => { const pr = Math.min(ch.goal, save.weekly.prog[ch.id] || 0); return '• ' + ch.name + ' : <b>' + pr + '/' + ch.goal + '</b> ' + (pr >= ch.goal ? '✅' : '') + ' (+' + ch.reward + ' 💎)'; }).join('<br>') + hist;
+      '<div class="mcard"><h3>' + title + '</h3>Niveau d\'arène : <b>' + save.metaLvl + '</b><div class="mbar"><i style="width:' + xpPct + '%"></i></div>XP : ' + save.xp + ' / ' + save.xpNext + '<br><span style="color:#64748b;">+5 PV et +5% dégâts permanents par niveau</span></div>' +
+      '<div class="mcard"><h3>📊 Records</h3>Meilleure vague : <b>' + save.bestWave + '</b><br>Parties : <b>' + save.runs + '</b> • Éliminations : <b>' + save.totalKills + '</b><br>Or : <b>' + save.gold + ' 💰</b> • Gemmes : <b>' + (save.gems || 0) + ' 💎</b></div>' +
+      '<div class="mcard"><h3>🧍 Équipement</h3>Arme : <b>' + getWeapon().name + '</b><br>Skin : <b>' + getSkin().name + '</b></div>' +
+      chCard('🎯 Défis du jour (' + dDone + '/' + DAILY_CHALLENGES.length + ') • solo', DAILY_CHALLENGES, save.daily.prog) +
+      chCard('🗓️ Défis de la semaine (' + wDone + '/' + WEEKLY_CHALLENGES.length + ')', WEEKLY_CHALLENGES, save.weekly.prog) +
+      (save.history.length ? '<div class="mcard"><h3>🕘 Historique</h3>' + save.history.slice(0, 3).map(h => h.d + ' • ' + (h.mp ? 'PvP' : 'vague ' + h.wave) + (h.win ? ' 🏆' : '')).join('<br>') + '</div>' : '');
     // Bouton récompense quotidienne
     const db = document.getElementById('btn-daily');
     if (db) {

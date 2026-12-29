@@ -57,6 +57,15 @@
   .card span { font-size: 13px; color: #94a3b8; line-height: 1.45; display: block; }
   .stats { font-size: 14px; color: #94a3b8; }
   .stats b { color: #e2e8f0; }
+  .help { width: 100%; max-width: 640px; }
+  .help summary { cursor: pointer; color: #67e8f9; font-size: 14px; }
+  .menu-cards { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; max-width: 880px; }
+  .mcard { background: #141d2f; border: 1px solid #2a3a55; border-radius: 10px; padding: 10px 14px; text-align: left; flex: 1 1 250px; max-width: 430px; font-size: 13px; color: #94a3b8; line-height: 1.55; }
+  .mcard b { color: #e2e8f0; }
+  .mcard h3 { margin: 0 0 6px; font-size: 14px; color: #fbbf24; }
+  .mbar { height: 8px; background: #0b1220; border-radius: 4px; margin: 6px 0 3px; overflow: hidden; }
+  .mbar > i { display: block; height: 100%; background: linear-gradient(90deg,#22d3ee,#facc15); }
+  .mch { display: flex; justify-content: space-between; gap: 10px; }
   input {
     background: #1b2334; border: 2px solid #64748b; color: #e5e7eb; padding: 10px;
     border-radius: 0; font-size: 18px; text-align: center; letter-spacing: 4px; text-transform: uppercase;
@@ -187,10 +196,11 @@
 
 <div id="menu" class="overlay">
   <h1>⚔️ ARÈNE WARRIOR</h1>
-  <p>ZQSD / WASD : bouger • Flèches : viser • Espace : tirer • Maj : dash.<br>
-  La souris est facultative : sans elle, le tir vise automatiquement l’ennemi le plus proche. Tab et Entrée permettent de naviguer dans les menus.<br>
-  Survis aux vagues, enchaîne les éliminations, monte en niveau et choisis tes améliorations.</p>
-  <p class="stats" id="profile-stats"></p>
+  <details class="help"><summary>🎮 Commandes & aide</summary>
+    <p style="font-size:13px;">ZQSD / WASD : bouger • Souris : viser • Clic / Espace : tirer • Maj : dash • Échap : pause • M : son.<br>
+    Survis aux vagues, enchaîne les éliminations, monte en niveau et choisis tes améliorations.</p>
+  </details>
+  <div class="menu-cards" id="profile-stats"></div>
   <button id="btn-play">JOUER (solo)</button>
   <button class="ghost" id="btn-host">🌍 HÉBERGER UNE PARTIE EN LIGNE</button>
   <div style="display:flex;gap:10px;align-items:center;">
@@ -449,6 +459,6 @@
   } catch (e) {}
 })();
 </script>
-<script src="game.js?v=44"></script>
-<script src="game2.js?v=44"></script>
-<script src="game3.js?v=44"></script>
+<script src="game.js?v=45"></script>
+<script src="game2.js?v=45"></script>
+<script src="game3.js?v=45"></script>
