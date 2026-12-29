@@ -1,4 +1,4 @@
-const AW_VERSION = '43'; // mis à jour à chaque déploiement
+const AW_VERSION = '44'; // mis à jour à chaque déploiement
 
 /* ---- game1.js ---- */
   const cv = document.getElementById('game');
@@ -545,7 +545,7 @@ const AW_VERSION = '43'; // mis à jour à chaque déploiement
     let spread = weapon.spread !== undefined ? weapon.spread : 0.14;
     if (weapon.id === 'smg') spread += Math.min(.14, S.bloom || 0); // bloom : dispersion qui augmente en tirant
     if (weapon.id === 'sniper' && (S.scoped || ownerId !== 'me' && ownerId !== undefined)) { spread = 0; d *= 1.5; } // viseur : tir parfait ×1.5
-    const pierce = weapon.pierce !== undefined ? weapon.pierce : (weapon.kind === 'melee' && (weapon.id === 'hammer' || weapon.id === 'axe' || weapon.id === 'scythe') ? 99 : undefined);
+    const pierce = weapon.pierce !== undefined ? weapon.pierce : weapon.id === 'sniper' ? 4 : (weapon.kind === 'melee' && (weapon.id === 'hammer' || weapon.id === 'axe' || weapon.id === 'scythe') ? 99 : undefined);
     S.lastShotAng = ang;
     for (let i = 0; i < n; i++) {
       const a = ang + (i - (n - 1) / 2) * spread + (spread > 0.15 ? (Math.random() - 0.5) * spread : 0);
@@ -561,6 +561,7 @@ const AW_VERSION = '43'; // mis à jour à chaque déploiement
   function gainXp(v) {
     const gain = S.dblxpT > 0 ? v * 2 : v;
     S.xp += gain;
+    save.xp += gain; // l'XP alimente aussi le niveau d'arene du compte
     if (S.dblxpT > 0) addText(S.px, S.py - 40, '⭐ XP ×2', '#fde047', 12);
     while (S.xp >= S.xpNext) {
       S.xp -= S.xpNext;

@@ -42,6 +42,7 @@
       };
       const spd = (e.slowT > 0 ? 0.5 : 1); // givré : moitié moins rapide
       if (e.slowT > 0) e.slowT -= dt;
+      if (e.bleedT > 0) { e.bleedT -= dt; e.hp -= (e.bleedDps || 0) * dt; if (e.hp <= 0 && !e._bled) { e._bled = true; killEnemy(e, S.enemies.indexOf(e)); continue; } } // katana : saignement
       if (e.type === 'shooter') {
         // Strafe latéral : le tireur reste imprévisible à bonne distance.
         const strafe = Math.sin(S.t * 2.2 + e.r * 3) * e.speed * spd * 0.55;
@@ -131,6 +132,24 @@
           burst(e.x, e.y, '#c084fc', 16, 240); doShake(4, 0.15);
           for (const o of S.enemies) { if (o === e) continue; if (Math.hypot(o.x - e.x, o.y - e.y) < 80) { o.hp -= dmg * 0.35; if (o.hp <= 0) killEnemy(o, S.enemies.indexOf(o)); } }
         }
+        if (b.weapon === 'knife' && (b.owner === 'me' || b.owner === (S.localPid || 'me'))) { // couteau : vol de vie
+          S.hp = Math.min(S.s.maxHp, (S.hp || 0) + 3); addText(S.px, S.py - 40, '+3 PV', '#f87171', 12); if (typeof updateHud === 'function') updateHud();
+        }
+        if (b.weapon === 'katana' && !e.bleedT) {                                // katana : saignement
+          e.bleedT = 2; e.bleedDps = dmg * 0.25; addText(e.x, e.y - e.r - 12, '🩸', '#f87171', 13);
+        }
+        if (b.weapon === 'axe') {                                                // hache : assomme et repousse
+          e.slowT = Math.max(e.slowT || 0, 0.9);
+          const ka = Math.atan2(e.y - b.y, e.x - b.x); e.x += Math.cos(ka) * 26; e.y += Math.sin(ka) * 26;
+        }
+        if (b.weapon === 'hammer') {                                             // marteau : onde de choc
+          burst(e.x, e.y, '#fbbf24', 14, 260); doShake(6, 0.2);
+          for (const o of S.enemies) { if (o === e) continue; if (Math.hypot(o.x - e.x, o.y - e.y) < 90) { o.hp -= dmg * 0.4; const oa = Math.atan2(o.y - e.y, o.x - e.x); o.x += Math.cos(oa) * 34; o.y += Math.sin(oa) * 34; if (o.hp <= 0) killEnemy(o, S.enemies.indexOf(o)); } }
+        }
+        if (b.weapon === 'revolver' && Math.random() < 0.25) {                   // revolver : tir du juste (crit 25%)
+          e.hp -= dmg; addText(e.x, e.y - e.r - 22, 'CRIT !', '#f87171', 15);
+        }
+        if (b.weapon === 'pistol' && S.fireT !== undefined) { S.fireT = Math.max(0, S.fireT - 0.06); } // pistolet : enchainement
         if (!S.mp || net.mode === 'host') { addText(e.x + (Math.random()-.5)*14, e.y - e.r, Math.round(dmg), '#fde68a', 12); sfx.hit(); }
         burst(b.x, b.y, e.color, 4, 120);
         if (e.hp <= 0) killEnemy(e, j);
