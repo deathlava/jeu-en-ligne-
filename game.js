@@ -1,4 +1,4 @@
-const AW_VERSION = '45'; // mis à jour à chaque déploiement
+const AW_VERSION = '46'; // mis à jour à chaque déploiement
 
 /* ---- game1.js ---- */
   const cv = document.getElementById('game');
@@ -562,6 +562,14 @@ const AW_VERSION = '45'; // mis à jour à chaque déploiement
     const gain = S.dblxpT > 0 ? v * 2 : v;
     S.xp += gain;
     save.xp += gain; // l'XP alimente aussi le niveau d'arene du compte
+    while (save.xp >= save.xpNext) {
+      save.xp -= save.xpNext; save.metaLvl++;
+      save.base.maxHp += 5; save.base.dmg += 1;
+      save.xpNext = Math.floor(save.xpNext * 1.5);
+      addText(W / 2, H / 2 - 90, "⭐ NIVEAU D'ARÈNE " + save.metaLvl + " ! (+5 PV, +5% dégâts)", '#fde047', 22);
+      sfx.level(); persist();
+      if (typeof updateHud === 'function') updateHud();
+    }
     if (S.dblxpT > 0) addText(S.px, S.py - 40, '⭐ XP ×2', '#fde047', 12);
     while (S.xp >= S.xpNext) {
       S.xp -= S.xpNext;

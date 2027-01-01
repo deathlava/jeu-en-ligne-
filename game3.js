@@ -157,8 +157,9 @@
       const ay = (keys.arrowdown ? 1 : 0) - (keys.arrowup ? 1 : 0);
       let ang;
       if (ax || ay) ang = Math.atan2(ay, ax);
-      else if (S.enemies.length) { let target = S.enemies[0], best = Infinity; for (const enemy of S.enemies) { const d = Math.hypot(enemy.x-S.px, enemy.y-S.py); if (d < best) { best=d; target=enemy; } } ang = Math.atan2(target.y-S.py,target.x-S.px); }
-      else ang = 0;
+      else if (save.runs === 0 && S.enemies.length) { let target = S.enemies[0], best = Infinity; for (const enemy of S.enemies) { const d = Math.hypot(enemy.x-S.px, enemy.y-S.py); if (d < best) { best=d; target=enemy; } } ang = Math.atan2(target.y-S.py,target.x-S.px); }
+      else if (S.lastShotAng !== undefined) ang = S.lastShotAng; // l'arme suit la vraie visee
+      else ang = Math.atan2(mouse.y + cam.y - S.py, mouse.x + cam.x - S.px);
       const skin = getSkin();
       // Sur les toits : ombre décalée pour donner l'impression d'être SUR le mur.
       if (S.floor > 0) {
